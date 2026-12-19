@@ -1,0 +1,183 @@
+package com.customblockhighlight;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 扫描范围来源：只用投影(Litematica)选区，没有选区时才扫描玩家周围。
+ * 只要 Litematica 有选区，就只扫选区内部（选区角点没设全也不回退到玩家周围，避免高亮到选区外）。
+ */
+public final class SelectionSource {
+	public record Box(BlockPos min, BlockPos max) {
+	}
+
+	public enum Kind {
+		LITEMATICA,
+		PLAYER,
+		NONE
+	}
+
+	public record Result(Kind kind, List<Box> boxes, String detail) {
+	}
+
+	private static final Logger LOG = LoggerFactory.getLogger("customblockhighlight");
+	private static String lastLitematicaError = "";
+	private static String lastLoggedError = "";
+
+	private SelectionSource() {
+	}
+
+	public static Result current() {
+		if (Configs.Generic.PREFER_LITEMATICA.getBooleanValue()) {
+			LitematicaRead lita = readLitematica();
+			if (!lita.boxes().isEmpty()) {
+				return new Result(Kind.LITEMATICA, lita.boxes(), "投影选区 " + lita.boxes().size() + " 个区域");
+			}
+			if (lita.selectionExists()) {
+				// 有选区时只扫选区：角点没设全就不扫，不回退到玩家周围
+				return new Result(Kind.NONE, List.of(), "投影选区无效(" + lita.error() + ")");
+			}
+		}
+		if (Configs.Generic.ENABLE_PLAYER_SCAN.getBooleanValue()) {
+			Minecraft client = Minecraft.getInstance();
+			Player player = client.player;
+			if (player != null) {
+				int radius = Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue();
+				BlockPos center = player.blockPosition();
+				int minY = Math.max(client.level != null ? client.level.getMinY() : -64, center.getY() - radius);
+				int maxY = Math.min(client.level != null ? client.level.getMaxY() - 1 : 319, center.getY() + radius);
+				Box box = new Box(
+						new BlockPos(center.getX() - radius, minY, center.getZ() - radius),
+						new BlockPos(center.getX() + radius, maxY, center.getZ() + radius)
+				);
+				return new Result(Kind.PLAYER, List.of(box), "玩家周围 r=" + radius);
+			}
+		}
+		String detail;
+		if (Configs.Generic.PREFER_LITEMATICA.getBooleanValue()) {
+			detail = "没有选区(" + (lastLitematicaError.isEmpty() ? "投影未就绪" : lastLitematicaError) + ")";
+		} else {
+			detail = "没有选区";
+		}
+		return new Result(Kind.NONE, List.of(), detail);
+	}
+
+	private record LitematicaRead(boolean selectionExists, List<Box> boxes, String error) {
+	}
+
+	private static LitematicaRead readLitematica() {
+		lastLitematicaError = "";
+		try {
+			Class<?> dataManager = Class.forName("fi.dy.masa.litematica.data.DataManager");
+			Object manager = dataManager.getMethod("getSelectionManager").invoke(null);
+			if (manager == null) {
+				return fail(false, "SelectionManager=null");
+			}
+
+			Object selection = invoke(manager, "getCurrentSelection");
+			if (selection == null) {
+				selection = invoke(manager, "getSimpleSelection");
+			}
+			if (selection == null) {
+				try {
+					selection = dataManager.getMethod("getSimpleArea").invoke(null);
+				} catch (Throwable ignored) {
+				}
+			}
+			if (selection == null) {
+				return fail(false, "无当前选区(请在投影里创建选区并设两个角点)");
+			}
+
+			List<Box> out = new ArrayList<>();
+			Object boxesObj = invoke(selection, "getAllSubRegionBoxes");
+			if (boxesObj instanceof Collection<?> boxes) {
+				for (Object box : boxes) {
+					Box b = boxFromLitematicaBox(box);
+					if (b != null) {
+						out.add(b);
+					}
+				}
+			}
+			if (out.isEmpty()) {
+				Box b = boxFromLitematicaBox(invoke(selection, "getSelectedSubRegionBox"));
+				if (b != null) {
+					out.add(b);
+				}
+			}
+			if (out.isEmpty()) {
+				return fail(true, "选区存在但角点未设全(需左键+右键两个角)");
+			}
+			lastLoggedError = "";
+			return new LitematicaRead(true, out, "");
+		} catch (ClassNotFoundException e) {
+			return fail(false, "未安装投影(Litematica)");
+		} catch (Throwable e) {
+			return fail(false, e.getClass().getSimpleName() + ": " + e.getMessage());
+		}
+	}
+
+	private static LitematicaRead fail(boolean selectionExists, String error) {
+		lastLitematicaError = error;
+		if (!error.equals(lastLoggedError)) {
+			lastLoggedError = error;
+			LOG.info("[customblockhighlight] Litematica selection: {}", error);
+		}
+		return new LitematicaRead(selectionExists, List.of(), error);
+	}
+
+	private static Box boxFromLitematicaBox(Object box) {
+		if (box == null) {
+			return null;
+		}
+		// 注意：Litematica 的 Box.getPos1()/getPos2() 返回的就是 net.minecraft.core.BlockPos，
+		// 直接强转即可。不能反射调 getX()/getY()/getZ() —— 正式环境（intermediary 映射）里
+		// BlockPos 的方法名是 method_xxxx，按名字反射会找不到方法，导致误报“角点未设全”。
+		BlockPos p1 = asBlockPos(first(box, "getPos1", "getCorner1"));
+		BlockPos p2 = asBlockPos(first(box, "getPos2", "getCorner2"));
+		if (p1 == null && p2 == null) {
+			return null;
+		}
+		if (p1 == null) {
+			p1 = p2;
+		}
+		if (p2 == null) {
+			p2 = p1;
+		}
+		return new Box(
+				new BlockPos(Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ())),
+				new BlockPos(Math.max(p1.getX(), p2.getX()), Math.max(p1.getY(), p2.getY()), Math.max(p1.getZ(), p2.getZ()))
+		);
+	}
+
+	private static Object invoke(Object target, String name) {
+		try {
+			Method method = target.getClass().getMethod(name);
+			return method.invoke(target);
+		} catch (ReflectiveOperationException ignored) {
+			return null;
+		}
+	}
+
+	private static Object first(Object target, String... names) {
+		for (String name : names) {
+			Object value = invoke(target, name);
+			if (value != null) {
+				return value;
+			}
+		}
+		return null;
+	}
+
+	private static BlockPos asBlockPos(Object pos) {
+		return pos instanceof BlockPos bp ? bp : null;
+	}
+}

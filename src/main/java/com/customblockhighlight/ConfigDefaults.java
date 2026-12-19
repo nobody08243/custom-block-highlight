@@ -1,0 +1,71 @@
+package com.customblockhighlight;
+
+/**
+ * 所有默认值集中在这一个文件里。
+ * 想改默认开关、默认数值、默认颜色，或者以后想给某个热键恢复默认按键，只改这里。
+ *
+ * 注意：按需求，所有热键默认留空（未绑定）。
+ */
+public final class ConfigDefaults {
+	private ConfigDefaults() {
+	}
+
+	// ------------------------------------------------------------------
+	// 热键默认值 —— 全部留空（未绑定）
+	// ------------------------------------------------------------------
+	public static final String KEY_ENABLED = "";
+	public static final String KEY_OPEN_GUI = "";
+	public static final String KEY_ADD_LOOKING_BLOCK = "";
+	public static final String KEY_RESET_SCAN = "";
+
+	// ------------------------------------------------------------------
+	// 布尔开关默认值
+	// ------------------------------------------------------------------
+	public static final boolean ENABLED = true;
+	public static final boolean PREFER_LITEMATICA = true;
+	public static final boolean ENABLE_PLAYER_SCAN = true;
+	public static final boolean INCREMENTAL_SCAN = true;
+	public static final boolean SCAN_WATERLOGGED = false;
+	public static final boolean SHOW_HUD = true;
+
+	// ------------------------------------------------------------------
+	// 数值默认值与范围
+	// ------------------------------------------------------------------
+	public static final int PLAYER_SCAN_RADIUS = 32;
+	public static final int PLAYER_SCAN_RADIUS_MIN = 8;
+	public static final int PLAYER_SCAN_RADIUS_MAX = 384;
+
+	public static final int MAX_HITS = 48;
+	public static final int MAX_HITS_MIN = 1;
+	public static final int MAX_HITS_MAX = 800;
+
+	public static final int MAX_DISTANCE = 64;
+	public static final int MAX_DISTANCE_MIN = 0;
+	public static final int MAX_DISTANCE_MAX = 2048;
+
+	public static final int SCAN_SPEED = 8;
+	public static final int SCAN_SPEED_MIN = 1;
+	public static final int SCAN_SPEED_MAX = 10;
+
+	// ------------------------------------------------------------------
+	// 字符串 / 颜色 / 枚举默认值
+	// ------------------------------------------------------------------
+	public static final String HIGHLIGHT_COLOR = "#59F2FF59";
+	public static final String BLOCK_IDS =
+			"minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:ancient_debris";
+	public static final HudNameMode HUD_NAME_MODE = HudNameMode.ID;
+
+	// ------------------------------------------------------------------
+	// 扫描器内部调参（不暴露在配置界面里）
+	// ------------------------------------------------------------------
+	/** 玩家周围扫描模式下，玩家移动超过这么多格就重新以玩家为中心重扫。 */
+	public static final int SCAN_PLAYER_RECENTER = 12;
+	/** 区块级距离剔除时给最大距离额外留的余量（区块对角线一半多一点）。 */
+	public static final double SCAN_SECTION_RADIUS = 14.0;
+	/** 每轮扫描基础时间预算（纳秒），再加上 (扫描速度-1) * 每级增量。 */
+	public static final long SCAN_DEADLINE_NS_BASE = 3_000_000L;
+	public static final long SCAN_DEADLINE_NS_PER_SPEED = 300_000L;
+	/** 每轮扫描基础方块预算 + 每级扫描速度增量。 */
+	public static final int SCAN_BASE_BUDGET = 64_000;
+	public static final int SCAN_BUDGET_PER_SPEED = 60_000;
+}

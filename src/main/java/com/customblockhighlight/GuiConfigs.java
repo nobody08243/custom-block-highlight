@@ -1,0 +1,30 @@
+package com.customblockhighlight;
+
+import java.util.List;
+
+import fi.dy.masa.malilib.gui.GuiConfigsBase;
+import fi.dy.masa.malilib.gui.button.ButtonGeneric;
+import net.minecraft.client.Minecraft;
+
+public class GuiConfigs extends GuiConfigsBase {
+	public GuiConfigs() {
+		super(10, 50, Reference.MOD_ID, null, "customblockhighlight.gui.title.configs", Reference.MOD_VERSION);
+	}
+
+	@Override
+	public void initGui() {
+		super.initGui();
+		int x = 10;
+		int y = 14;
+		ButtonGeneric picker = new ButtonGeneric(x, y, 180, 20, "目标方块 · 颜色 · 删除");
+		this.addButton(picker, (btn, mouseButton) -> {
+			Minecraft client = Minecraft.getInstance();
+			client.setScreen(new BlockPickerScreen(client.screen));
+		});
+	}
+
+	@Override
+	public List<ConfigOptionWrapper> getConfigs() {
+		return ConfigOptionWrapper.createFor(Configs.Generic.OPTIONS);
+	}
+}
