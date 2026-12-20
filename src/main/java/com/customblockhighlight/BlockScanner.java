@@ -14,7 +14,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -116,6 +118,8 @@ public final class BlockScanner {
 		}
 
 		boolean waterloggedMode = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
+		int waterMode = liquidMode(Configs.Generic.WATER_SCAN);
+		int lavaMode = liquidMode(Configs.Generic.LAVA_SCAN);
 		int tv = Targets.version();
 		int lv = LinkFocus.version();
 		if (tv != targetVersion || lv != linkVersion) {
@@ -123,7 +127,7 @@ public final class BlockScanner {
 			linkVersion = lv;
 			rebuildTargets();
 		}
-		if (targets.isEmpty() && !waterloggedMode) {
+		if (targets.isEmpty() && !waterloggedMode && waterMode == 0 && lavaMode == 0) {
 			found.clear();
 			hits = List.of();
 			status = "没有目标方块(可开启已含水检测)";
@@ -169,7 +173,7 @@ public final class BlockScanner {
 		}
 
 		String sk = keyOf(sel);
-		String tk = tv + "|" + lv + "|wl=" + waterloggedMode;
+		String tk = tv + "|" + lv + "|wl=" + waterloggedMode + "|w=" + waterMode + "|l=" + lavaMode;
 		if (!sk.equals(lastSelKey) || !tk.equals(lastTgtKey)) {
 			lastSelKey = sk;
 			lastTgtKey = tk;
@@ -192,7 +196,7 @@ public final class BlockScanner {
 			return;
 		}
 
-		pass(client, sel, incr, detail);
+		pass(client, sel, incr, detail, waterMode, lavaMode);
 	}
 
 	private static void clear(String msg) {
@@ -248,7 +252,24 @@ public final class BlockScanner {
 		return detail + " · 扫" + pct + "% · 未扫区块" + remaining + " · 命中" + hits.size() + " · 跳过" + skipped;
 	}
 
-	private static void pass(Minecraft client, SelectionSource.Result sel, boolean incr, String detail) {
+	private static int liquidMode(fi.dy.masa.malilib.config.options.ConfigOptionList option) {
+		Object v = option.getOptionListValue();
+		return v instanceof LiquidScanMode m ? m.ordinal() : 0;
+	}
+
+	/** 水/岩浆方块匹配：0=关闭, 1=只扫源头(level==0), 2=源头+流动。 */
+	private static boolean matchesLiquid(BlockState state, int waterMode, int lavaMode) {
+		if (waterMode != 0 && state.is(Blocks.WATER)) {
+			return waterMode == 2 || state.getValue(BlockStateProperties.LEVEL) == 0;
+		}
+		if (lavaMode != 0 && state.is(Blocks.LAVA)) {
+			return lavaMode == 2 || state.getValue(BlockStateProperties.LEVEL) == 0;
+		}
+		return false;
+	}
+
+	private static void pass(Minecraft client, SelectionSource.Result sel, boolean incr, String detail,
+			int waterMode, int lavaMode) {
 		final int limit = Configs.Generic.MAX_HITS.getIntegerValue();
 		final int maxCheck = budget();
 		final int maxDist = Configs.Generic.MAX_DISTANCE.getIntegerValue();
@@ -420,7 +441,8 @@ public final class BlockScanner {
 					boolean hasT;
 					try {
 						hasT = section.maybeHas(st -> (hasTargets && targets.contains(st.getBlock()))
-								|| (wlMode && BlockCompat.isWaterlogged(st)));
+								|| (wlMode && BlockCompat.isWaterlogged(st))
+								|| matchesLiquid(st, waterMode, lavaMode));
 					} catch (Throwable ex) {
 						hasT = true;
 					}
@@ -506,6 +528,9 @@ public final class BlockScanner {
 								Block block = state.getBlock();
 								boolean match = hasTargets && targets.contains(block);
 								if (!match && wlMode && BlockCompat.isWaterlogged(state)) {
+									match = true;
+								}
+								if (!match && matchesLiquid(state, waterMode, lavaMode)) {
 									match = true;
 								}
 								if (match) {

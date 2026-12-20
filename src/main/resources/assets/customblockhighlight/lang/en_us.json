@@ -50,5 +50,14 @@
   "customblockhighlight.config.generic.prettyName.addLookingBlock": "addLookingBlock",
   "customblockhighlight.config.generic.comment.addLookingBlock": "Adds the block you are looking at to the target list. Unbound by default.",
   "customblockhighlight.config.generic.value.hudNameMode.id": "ID",
-  "customblockhighlight.config.generic.value.hudNameMode.name": "Block Name"
+  "customblockhighlight.config.generic.value.hudNameMode.name": "Block Name",
+  "customblockhighlight.config.generic.name.waterScan": "waterScan",
+  "customblockhighlight.config.generic.prettyName.waterScan": "waterScan",
+  "customblockhighlight.config.generic.comment.waterScan": "Off = no special handling; Source only = highlight only source water (level=0); Source + flowing = all water block states.",
+  "customblockhighlight.config.generic.name.lavaScan": "lavaScan",
+  "customblockhighlight.config.generic.prettyName.lavaScan": "lavaScan",
+  "customblockhighlight.config.generic.comment.lavaScan": "Off = no special handling; Source only = highlight only lava sources (level=0); Source + flowing = all lava block states.",
+  "customblockhighlight.config.generic.value.liquidScanMode.off": "Off",
+  "customblockhighlight.config.generic.value.liquidScanMode.source": "Source only",
+  "customblockhighlight.config.generic.value.liquidScanMode.all": "Source + flowing"
 }

@@ -50,5 +50,14 @@
   "customblockhighlight.config.generic.prettyName.addLookingBlock": "添加准星方块",
   "customblockhighlight.config.generic.comment.addLookingBlock": "准星对准方块时按下，将该方块加入目标列表。默认未绑定热键。",
   "customblockhighlight.config.generic.value.hudNameMode.id": "ID",
-  "customblockhighlight.config.generic.value.hudNameMode.name": "中文名称"
+  "customblockhighlight.config.generic.value.hudNameMode.name": "中文名称",
+  "customblockhighlight.config.generic.name.waterScan": "水检测",
+  "customblockhighlight.config.generic.prettyName.waterScan": "水检测",
+  "customblockhighlight.config.generic.comment.waterScan": "关闭=不特殊处理；只扫水源=仅高亮水源方块(level=0)；水源+水流=高亮水方块全部状态（水源和流动水）。",
+  "customblockhighlight.config.generic.name.lavaScan": "岩浆检测",
+  "customblockhighlight.config.generic.prettyName.lavaScan": "岩浆检测",
+  "customblockhighlight.config.generic.comment.lavaScan": "关闭=不特殊处理；只扫岩浆源=仅高亮岩浆源方块(level=0)；岩浆源+流动岩浆=高亮岩浆方块全部状态。",
+  "customblockhighlight.config.generic.value.liquidScanMode.off": "关闭",
+  "customblockhighlight.config.generic.value.liquidScanMode.source": "只扫水源/岩浆源",
+  "customblockhighlight.config.generic.value.liquidScanMode.all": "水源+水流 / 岩浆源+流动岩浆"
 }

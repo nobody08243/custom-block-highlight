@@ -58,6 +58,12 @@ public class Configs implements IConfigHandler {
 		/** HUD 中显示方块 ID 还是本地化名称。 */
 		public static final ConfigOptionList HUD_NAME_MODE = new ConfigOptionList(
 				"hudNameMode", ConfigDefaults.HUD_NAME_MODE).apply(GENERIC_KEY);
+		/** 水方块扫描方式：关闭 / 只扫水源 / 水源+水流。 */
+		public static final ConfigOptionList WATER_SCAN = new ConfigOptionList(
+				"waterScan", ConfigDefaults.LIQUID_SCAN_MODE).apply(GENERIC_KEY);
+		/** 岩浆方块扫描方式：关闭 / 只扫岩浆源 / 岩浆源+流动岩浆。 */
+		public static final ConfigOptionList LAVA_SCAN = new ConfigOptionList(
+				"lavaScan", ConfigDefaults.LIQUID_SCAN_MODE).apply(GENERIC_KEY);
 		/** Scan speed 1–10. Higher = faster completion, more likely to hitch. */
 		public static final ConfigInteger SCAN_SPEED = new ConfigInteger(
 				"scanSpeed", ConfigDefaults.SCAN_SPEED,
@@ -85,6 +91,8 @@ public class Configs implements IConfigHandler {
 				INCREMENTAL_SCAN,
 				SHOW_HUD,
 				HUD_NAME_MODE,
+				WATER_SCAN,
+				LAVA_SCAN,
 				SCAN_SPEED,
 				HIGHLIGHT_COLOR,
 				RESET_SCAN,
