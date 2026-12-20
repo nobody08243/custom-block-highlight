@@ -65,17 +65,19 @@ public final class MalilibBoxRenderer implements IRenderer {
 				double dz = box.pos().getZ() + 0.5 - cam.z;
 				double d2 = dx * dx + dy * dy + dz * dz;
 				double expand = d2 < 2.25 ? 0.08 : d2 < 16.0 ? 0.04 : 0.01;
-				RenderUtils.drawBlockBoundingBoxSidesBatchedQuads(box.pos(), new Color4f(r, g, b, a), expand, builder);
+				// 注意：RenderContext 用的是相机相对坐标（与 Litematica 选区框相同的 renderAreaSidesBatched，
+				// 内部会减去相机位置）。直接写世界坐标会被模型视图矩阵放大/裁掉而看不见。
+				RenderUtils.renderAreaSidesBatched(box.pos(), box.pos(), new Color4f(r, g, b, a), expand, builder);
 			}
 			MeshData mesh = builder.build();
 			if (mesh != null) {
 				try {
-					ctx.draw(mesh, false, true);
+					ctx.draw(mesh, false, false);
 				} finally {
 					mesh.close();
 				}
 			}
-			ctx.reset();
+			ctx.close();
 		} catch (Throwable t) {
 			failed = true;
 			System.err.println("[customblockhighlight] overlay render disabled after error: " + t);
