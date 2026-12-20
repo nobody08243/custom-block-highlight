@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 import com.customblockhighlight.hud.HudOverlay;
-import com.customblockhighlight.hud.UnscannedOverlay;
 import com.customblockhighlight.render.MalilibBoxRenderer;
 import com.customblockhighlight.render.ThroughWallRenderer;
 
@@ -41,13 +40,8 @@ public class CustomBlockHighlightClient implements ClientModInitializer {
 
 		HudElementRegistry.attachElementAfter(
 				VanillaHudElements.CHAT,
-				Identifier.fromNamespaceAndPath(Reference.MOD_ID, "coords"),
-				HudOverlay::render
-		);
-		HudElementRegistry.attachElementAfter(
-				VanillaHudElements.CHAT,
-				Identifier.fromNamespaceAndPath(Reference.MOD_ID, "unscanned"),
-				UnscannedOverlay::render
+				Identifier.fromNamespaceAndPath(Reference.MOD_ID, "hud"),
+				HudOverlay::renderAll
 		);
 	}
 

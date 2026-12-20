@@ -42,6 +42,12 @@ public final class HudOverlay {
 	private HudOverlay() {
 	}
 
+	/** 统一入口：同时画右上角未扫描提示与右下角 HUD。 */
+	public static void renderAll(GuiGraphics graphics, net.minecraft.client.DeltaTracker delta) {
+		UnscannedOverlay.render(graphics, delta);
+		render(graphics, delta);
+	}
+
 	public static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker ignored) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.options.hideGui || client.screen != null

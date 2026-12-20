@@ -38,8 +38,6 @@ public final class BlockScanner {
 	private static final double SECTION_R = ConfigDefaults.SCAN_SECTION_RADIUS;
 	private static final long DEADLINE_NS_BASE = ConfigDefaults.SCAN_DEADLINE_NS_BASE;
 	private static final long DEADLINE_NS_PER_SPEED = ConfigDefaults.SCAN_DEADLINE_NS_PER_SPEED;
-	/** 区块中心到该区块内任意方块的最远水平距离（8√2 格），用于“命中已满”提前结束判定。 */
-	private static final double CHUNK_RADIUS_SLACK = 11.3137085;
 	/** 区块列数不超过此值才建数组+排序；更大的选区走流式分区块扫描（不分配大数组）。 */
 	private static final int SORT_LIMIT = 262_144;
 	/** 增量缓存最多记住的已扫区块节数量，防止超大选区长期运行时 HashSet 无限膨胀。 */
@@ -59,7 +57,8 @@ public final class BlockScanner {
 	private static int recorded = 0;
 	private static double lastPassPx;
 	private static double lastPassPz;
-	private static int validateTick;
+	private static long[] validateKeys;
+	private static int validatePos;
 	private static final Identifier WATER_ID = Identifier.withDefaultNamespace("water");
 	private static final Identifier LAVA_ID = Identifier.withDefaultNamespace("lava");
 	private static String lastSelKey = "";
@@ -174,6 +173,8 @@ public final class BlockScanner {
 	private static void clearFound() {
 		found.clear();
 		recorded = 0;
+		validateKeys = null;
+		validatePos = 0;
 	}
 
 	public static void resetProgress() {
@@ -293,10 +294,9 @@ public final class BlockScanner {
 			streamDirBox = -1;
 		}
 
-		// 因为“最大显示距离”被跳过的区块没有扫描、也不算已扫：玩家走近后（移动 ≥8 格）自动重跑一遍，
-		// 把新进入显示范围的区块扫掉（已扫区块节命中缓存直接跳过，不会重扫）。
-		int maxDistNow = Configs.Generic.MAX_DISTANCE.getIntegerValue();
-		if (complete && maxDistNow > 0 && unscannedChunks() > 0) {
+		// 增量扫描时（选区模式）：还有未扫描区块（超出显示距离/未加载/还没轮到）时，玩家移动 ≥8 格
+		// 就自动重跑一遍，把新进入范围/新加载的区块扫掉（已扫区块节命中缓存直接跳过，不会重扫）。
+		if (complete && incr && unscannedChunks() > 0) {
 			double mx = client.player.getX() - lastPassPx;
 			double mz = client.player.getZ() - lastPassPz;
 			if (mx * mx + mz * mz >= 64.0) {
@@ -407,7 +407,6 @@ public final class BlockScanner {
 		pz = client.player.getZ();
 		lastPassPx = px;
 		lastPassPz = pz;
-		double cutoffCd = computeCutoffCd(limit);
 		ClientLevel level = client.level;
 		int checked = 0;
 		int skipped = 0;
@@ -499,6 +498,16 @@ public final class BlockScanner {
 			final int boxStartLocal = (bi == rBox) ? rLocal : 0;
 
 			for (long ci = Math.max(0, startChunk); ci < count; ci++) {
+				// 大选区补扫时大多数区块节走缓存，格数预算不会触发，这里用时间预算保证不卡顿
+				if ((ci & 63) == 0 && ci > startChunk && System.nanoTime() >= deadline) {
+					rBox = bi;
+					rChunk = ci;
+					rSec = 0;
+					rLocal = 0;
+					publishThrottled();
+					status = scanStatus(detail, skipped);
+					return;
+				}
 				int cx;
 				int cz;
 				double cd;
@@ -507,10 +516,6 @@ public final class BlockScanner {
 					cx = cachedCxs[ii];
 					cz = cachedCzs[ii];
 					cd = cachedCds[ii];
-					if (cd > cutoffCd) {
-						// 列表按距离升序：后面的区块不可能再找到更近的方块 → 本盒结束（这些区块未扫描，不计入已扫）
-						break;
-					}
 				} else {
 					long i = ci / ncz;
 					long j = ci % ncz;
@@ -519,13 +524,11 @@ public final class BlockScanner {
 					double dx = ((cx << 4) + 8) - px;
 					double dz = ((cz << 4) + 8) - pz;
 					cd = dx * dx + dz * dz;
-					if (cd > cutoffCd) {
-						continue;
-					}
 				}
 
+				boolean chunkAllDone = true;
 				if (!level.hasChunk(cx, cz)) {
-					chunksDone++;
+					// 区块还没加载/超出视距：算“未扫描”，走近加载后会补扫
 					continue;
 				}
 				LevelChunk chunk = level.getChunk(cx, cz);
@@ -550,7 +553,6 @@ public final class BlockScanner {
 					}
 				}
 
-				boolean chunkAllDone = true;
 				int sec0 = (ci == startChunk) ? boxStartSec : 0;
 				for (int si = sec0; si < sections.length; si++) {
 					LevelChunkSection section = sections[si];
@@ -614,7 +616,7 @@ public final class BlockScanner {
 						rChunk = ci;
 						rSec = si;
 						rLocal = 0;
-						publish();
+						publishThrottled();
 						status = scanStatus(detail, skipped);
 						return;
 					}
@@ -656,7 +658,7 @@ public final class BlockScanner {
 									rChunk = ci;
 									rSec = si;
 									rLocal = local;
-									publish();
+									publishThrottled();
 									status = scanStatus(detail, skipped);
 									return;
 								}
@@ -703,20 +705,7 @@ public final class BlockScanner {
 					sectionsDone++;
 
 					if (found.size() > limit * 3) {
-						publish();
-						cutoffCd = computeCutoffCd(limit);
-					}
-					if (useList && found.size() >= limit && ci > startChunk + 2 && cachedCds[(int) ci] > 64 * 64) {
-						rBox = bi;
-						rChunk = ci + 1;
-						rSec = 0;
-						rLocal = 0;
-						if (chunkAllDone) {
-							chunksDone++;
-						}
-						publish();
-						status = Lang.t("customblockhighlight.status.near_full", detail, hits.size());
-						return;
+						publishThrottled();
 					}
 				}
 				if (chunkAllDone) {
@@ -742,7 +731,18 @@ public final class BlockScanner {
 		}
 	}
 
+	private static long lastPublishNs;
+
+	/** 扫描过程中限制重建命中列表的频率（大选区记录很多时避免每 tick 都排序）。 */
+	private static void publishThrottled() {
+		long now = System.nanoTime();
+		if (found.size() <= 400 || now - lastPublishNs >= 120_000_000L) {
+			publish();
+		}
+	}
+
 	private static void publish() {
+		lastPublishNs = System.nanoTime();
 		int limit = Configs.Generic.MAX_HITS.getIntegerValue();
 		int size = found.size();
 		if (size == 0) {
@@ -750,7 +750,7 @@ public final class BlockScanner {
 			hitsVersion++;
 			return;
 		}
-		// 按距离平方排序：打包 (float 位模式, 下标) 成 long 用 Arrays.sort，O(n log n)
+		// 只生成“最近的 N 个”用于渲染/HUD 列表；found 里保留全部已记录方块（不因远离而丢弃）
 		long[] keys = new long[size];
 		long[] order = new long[size];
 		int i = 0;
@@ -764,44 +764,52 @@ public final class BlockScanner {
 			order[i] = (bits << 32) | i;
 			i++;
 		}
-		Arrays.sort(order);
 		int n = Math.min(limit, size);
-		List<Hit> list = new ArrayList<>(n);
-		if (size > limit) {
-			HashMap<Long, Block> next = new HashMap<>(n * 2);
-			for (int j = 0; j < n; j++) {
-				long k = keys[(int) order[j]];
-				Block b = found.get(k);
-				next.put(k, b);
-				list.add(new Hit(new BlockPos(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), idOf(b)));
-			}
-			found.clear();
-			found.putAll(next);
+		if (size > n) {
+			selectSmallest(order, 0, size - 1, n - 1);
+			Arrays.sort(order, 0, n);
 		} else {
-			for (int j = 0; j < n; j++) {
-				long k = keys[(int) order[j]];
-				Block b = found.get(k);
-				list.add(new Hit(new BlockPos(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), idOf(b)));
-			}
+			Arrays.sort(order);
+		}
+		List<Hit> list = new ArrayList<>(n);
+		for (int j = 0; j < n; j++) {
+			long k = keys[(int) order[j]];
+			Block b = found.get(k);
+			list.add(new Hit(new BlockPos(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), idOf(b)));
 		}
 		hits = Collections.unmodifiableList(list);
 		hitsVersion++;
 	}
 
-	/**
-	 * 命中数已满时返回一个“区块中心距离平方”阈值：中心比它远的区块不可能再提供更近的方块。
-	 * 未满时返回 Double.MAX_VALUE（不提前结束）。
-	 */
-	private static double computeCutoffCd(int limit) {
-		if (hits.size() < limit || hits.isEmpty()) {
-			return Double.MAX_VALUE;
+	/** 原地把前 k+1 小的元素移到数组前部（快速选择，O(n) 平均）。 */
+	private static void selectSmallest(long[] a, int left, int right, int k) {
+		while (left < right) {
+			long pivot = a[(left + right) >>> 1];
+			int i = left;
+			int j = right;
+			while (i <= j) {
+				while (a[i] < pivot) {
+					i++;
+				}
+				while (a[j] > pivot) {
+					j--;
+				}
+				if (i <= j) {
+					long t = a[i];
+					a[i] = a[j];
+					a[j] = t;
+					i++;
+					j--;
+				}
+			}
+			if (k <= j) {
+				right = j;
+			} else if (k >= i) {
+				left = i;
+			} else {
+				break;
+			}
 		}
-		Hit last = hits.get(hits.size() - 1);
-		double dx = last.pos().getX() + 0.5 - px;
-		double dy = last.pos().getY() + 0.5 - py;
-		double dz = last.pos().getZ() + 0.5 - pz;
-		double r = Math.sqrt(dx * dx + dy * dy + dz * dz) + CHUNK_RADIUS_SLACK;
-		return r * r;
 	}
 
 	/** 模组关闭时调用：取消后台读档并清空所有缓存，不做任何扫描/文件读取。 */
@@ -892,15 +900,33 @@ public final class BlockScanner {
 			}
 		}
 
-		// 2) 每 10 tick：校验全部已记录位置（包括不在 HUD 前 N 行的远处记录）
-		if (link || found.isEmpty() || (++validateTick % 10) != 0) {
+		// 2) 分片校验 found 里的全部已记录位置：每 tick 最多校验 512 个，
+		//    一轮校验完再重新取快照。只看已加载的区块，保证远离玩家的记录不会误删。
+		if (link) {
 			return;
 		}
+		if (validateKeys == null || validatePos >= validateKeys.length) {
+			if (found.isEmpty()) {
+				validateKeys = null;
+				validatePos = 0;
+				return;
+			}
+			validateKeys = new long[found.size()];
+			int idx = 0;
+			for (Long k : found.keySet()) {
+				validateKeys[idx++] = k;
+			}
+			validatePos = 0;
+			return;
+		}
+		int end = Math.min(validateKeys.length, validatePos + 512);
 		boolean changed = false;
-		Iterator<Map.Entry<Long, Block>> it = found.entrySet().iterator();
-		while (it.hasNext()) {
-			Map.Entry<Long, Block> e = it.next();
-			long k = e.getKey();
+		for (; validatePos < end; validatePos++) {
+			long k = validateKeys[validatePos];
+			Block expected = found.get(k);
+			if (expected == null) {
+				continue;
+			}
 			int x = BlockPos.getX(k);
 			int y = BlockPos.getY(k);
 			int z = BlockPos.getZ(k);
@@ -909,12 +935,11 @@ public final class BlockScanner {
 			}
 			BlockState st = level.getBlockState(new BlockPos(x, y, z));
 			Block b = st.getBlock();
-			Block expected = e.getValue();
 			boolean ok = b == expected && (targets.contains(b)
 					|| (wl && BlockCompat.isWaterlogged(st))
 					|| (anyLiquid && matchesLiquid(st, wMode, lMode)));
 			if (!ok) {
-				it.remove();
+				found.remove(k);
 				if (isMarkedBlock(expected)) {
 					recorded = Math.max(0, recorded - 1);
 				}
