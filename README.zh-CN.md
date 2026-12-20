@@ -40,7 +40,7 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 
 ## 安装
 
-1. 安装 Fabric Loader（≥ 0.18.0）与 **Fabric API**、**MaLiLib**（0.27.20 验证）。
+1. 安装 Fabric Loader（≥ 0.18.0）与 **Fabric API**、**MaLiLib**（0.27.20 验证）、**Mod Menu（模组菜单）**——在模组列表里能看到本模组并打开它的配置界面。
 2. 可选安装 **Litematica**（0.26.16 验证）用于读取投影选区和「分析选区」联动。
 3. 从 [Releases](https://github.com/nobody08243/custom-block-highlight/releases) 下载 `custom-block-highlight-<版本>.jar` 放入 `mods/`。
 
@@ -48,7 +48,7 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 
 ## 热键（默认全部为空，需要自己绑定）
 
-在 MaLiLib 配置界面（游戏内菜单/模组设置里打开，或给 `openGui` 绑定一个按键）中：
+在 MaLiLib 配置界面（模组菜单 → Custom Block Highlight → 配置，或给 `openGui` 绑定一个按键）中：
 
 | 配置项 | 作用 |
 |---|---|

@@ -21,6 +21,9 @@
 		"fabric-api": "*",
 		"malilib": "*"
 	},
+	"recommends": {
+		"modmenu": "*"
+	},
 	"suggests": {
 		"litematica": "*"
 	},

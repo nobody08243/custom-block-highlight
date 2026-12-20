@@ -40,7 +40,7 @@ Author: **nobody08243 & AI** · License: MIT · Client-only
 
 ## Installation
 
-1. Install Fabric Loader (≥ 0.18.0), **Fabric API** and **MaLiLib** (tested with 0.27.20).
+1. Install Fabric Loader (≥ 0.18.0), **Fabric API**, **MaLiLib** (tested with 0.27.20) and **Mod Menu** (模组菜单) — Mod Menu gives you the mod list entry and the config button for this mod.
 2. Optional: **Litematica** (tested with 0.26.16) for reading selections and the Area Analysis linkage.
 3. Download `custom-block-highlight-<version>.jar` from [Releases](https://github.com/nobody08243/custom-block-highlight/releases) and put it into `mods/`.
 
@@ -48,7 +48,7 @@ Author: **nobody08243 & AI** · License: MIT · Client-only
 
 ## Keybinds (all unbound by default — bind your own)
 
-In the MaLiLib config screen (open via mod menu or bind `openGui`):
+In the MaLiLib config screen (open via Mod Menu → Custom Block Highlight → Config, or bind `openGui`):
 
 | Option | Action |
 |---|---|
