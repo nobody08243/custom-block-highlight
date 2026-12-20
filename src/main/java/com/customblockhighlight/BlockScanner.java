@@ -52,6 +52,9 @@ public final class BlockScanner {
 	private static final HashMap<Long, Block> found = new HashMap<>();
 	private static final HashSet<Long> doneSections = new HashSet<>();
 	private static String status = "";
+	private static String refreshStamp = "";
+	private static final Identifier WATER_ID = Identifier.withDefaultNamespace("water");
+	private static final Identifier LAVA_ID = Identifier.withDefaultNamespace("lava");
 	private static String lastSelKey = "";
 	private static String lastTgtKey = "";
 	private static int rBox;
@@ -99,7 +102,49 @@ public final class BlockScanner {
 		return complete;
 	}
 
+	/** 还没扫到的区块数量（右上角提示用）。 */
+	public static int unscannedChunks() {
+		return (int) Math.max(0L, chunksTotal - chunksDone);
+	}
+
+	/** 扫描进度百分比 0~100。 */
+	public static int scanPercent() {
+		return (int) Math.min(100L, (long) sectionsDone * 100L / Math.max(1, sectionsTotal));
+	}
+
+	/** 与扫描相关的配置/目标/联动是否变了：变了要立即重扫，不能等 40 tick 的空闲刷新。 */
+	public static boolean refreshNeeded() {
+		return !stamp().equals(refreshStamp);
+	}
+
+	private static String stamp() {
+		return Targets.version() + "|" + LinkFocus.version()
+				+ "|wl=" + Configs.Generic.SCAN_WATERLOGGED.getBooleanValue()
+				+ "|w=" + liquidMode(Configs.Generic.WATER_SCAN)
+				+ "|l=" + liquidMode(Configs.Generic.LAVA_SCAN)
+				+ "|inc=" + Configs.Generic.INCREMENTAL_SCAN.getBooleanValue()
+				+ "|hits=" + Configs.Generic.MAX_HITS.getIntegerValue()
+				+ "|dist=" + Configs.Generic.MAX_DISTANCE.getIntegerValue()
+				+ "|r=" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue()
+				+ "|mode=" + Configs.Generic.SCAN_MODE.getStringValue();
+	}
+
+	/** 该方块是否属于玩家“标记”的目标（目标列表、或显式开启的水/岩浆检测）。含水检测的额外命中不算。 */
+	public static boolean isMarkedId(Identifier id) {
+		if (LinkFocus.active()) {
+			return LinkFocus.ids().contains(id);
+		}
+		if (Targets.colorMap().containsKey(id)) {
+			return true;
+		}
+		if (WATER_ID.equals(id) && liquidMode(Configs.Generic.WATER_SCAN) != 0) {
+			return true;
+		}
+		return LAVA_ID.equals(id) && liquidMode(Configs.Generic.LAVA_SCAN) != 0;
+	}
+
 	public static void resetProgress() {
+		refreshStamp = "";
 		found.clear();
 		doneSections.clear();
 		hits = List.of();
@@ -127,6 +172,7 @@ public final class BlockScanner {
 			clear(Lang.t("customblockhighlight.status.no_world"));
 			return;
 		}
+		refreshStamp = stamp();
 
 		boolean waterloggedMode = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
 		int waterMode = liquidMode(Configs.Generic.WATER_SCAN);

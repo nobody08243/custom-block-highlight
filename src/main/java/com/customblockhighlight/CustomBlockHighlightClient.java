@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 import com.customblockhighlight.hud.HudOverlay;
+import com.customblockhighlight.hud.UnscannedOverlay;
 import com.customblockhighlight.render.MalilibBoxRenderer;
 import com.customblockhighlight.render.ThroughWallRenderer;
 
@@ -43,6 +44,11 @@ public class CustomBlockHighlightClient implements ClientModInitializer {
 				Identifier.fromNamespaceAndPath(Reference.MOD_ID, "coords"),
 				HudOverlay::render
 		);
+		HudElementRegistry.attachElementAfter(
+				VanillaHudElements.CHAT,
+				Identifier.fromNamespaceAndPath(Reference.MOD_ID, "unscanned"),
+				UnscannedOverlay::render
+		);
 	}
 
 	private static void onClientTick(Minecraft client) {
@@ -63,7 +69,8 @@ public class CustomBlockHighlightClient implements ClientModInitializer {
 			return;
 		}
 		try {
-			if (!BlockScanner.isScanComplete() || LinkFocus.active()) {
+			if (!BlockScanner.isScanComplete() || LinkFocus.active() || BlockScanner.refreshNeeded()) {
+				idleTicks = 0;
 				BlockScanner.scan(client);
 			} else if (++idleTicks >= 40) {
 				idleTicks = 0;

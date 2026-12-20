@@ -38,7 +38,7 @@ public final class HudOverlay {
 
 	public static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker ignored) {
 		Minecraft client = Minecraft.getInstance();
-		if (client.player == null || client.options.hideGui
+		if (client.player == null || client.options.hideGui || client.screen != null
 				|| !Configs.Generic.ENABLED.getBooleanValue()
 				|| !Configs.Generic.SHOW_HUD.getBooleanValue()) {
 			return;
@@ -47,7 +47,14 @@ public final class HudOverlay {
 		int guiW = client.getWindow().getGuiScaledWidth();
 		int capW = Math.max(MIN_PANEL_W, Math.min(MAX_PANEL_W, (int) (guiW * MAX_SCREEN_FRACTION)));
 
-		List<BlockScanner.Hit> hits = BlockScanner.hits();
+		// 只列出玩家标记的方块（目标列表 / 显式开启的水、岩浆检测）；含水检测带出来的额外方块不列
+		List<BlockScanner.Hit> all = BlockScanner.hits();
+		List<BlockScanner.Hit> hits = new ArrayList<>(all.size());
+		for (BlockScanner.Hit h : all) {
+			if (BlockScanner.isMarkedId(h.blockId())) {
+				hits.add(h);
+			}
+		}
 		int shown = Math.min(hits.size(), MAX_LINES);
 		List<String> texts = new ArrayList<>(MAX_LINES + 2);
 		texts.add(clip(font, Lang.t("customblockhighlight.hud.head", hits.size(), BlockScanner.status()), capW));
