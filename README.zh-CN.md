@@ -1,12 +1,40 @@
 # Custom Block Highlight（自定义方块高亮）
 
-Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选区或玩家周围穿墙高亮你指定的方块，右下角 HUD 实时显示方块名称和坐标。基于 MaLiLib 配置界面。
+Minecraft **1.21 – 26.4.1** 的 Fabric 客户端模组（多版本构建）：在投影（Litematica）选区或玩家周围穿墙高亮你指定的方块，右下角 HUD 实时显示方块名称和坐标。基于 MaLiLib 配置界面。
 
 [English](README.md) | **简体中文**
 
 ![cover](docs/cover.png)
 
 作者：**nobody08243 & AI** · 许可：MIT · 仅客户端（client-only）
+
+---
+
+## 下载（按你的 Minecraft 版本选择）
+
+下面每个文件都是**同一个模组版本 2.5.9**，功能完全相同，只是适配的 Minecraft 版本不同。
+下载对应版本的 jar 放进 `.minecraft/mods/` 即可。
+
+**每个版本都需要：** Fabric Loader（≥ 0.18.0）、**Fabric API**、**MaLiLib**（版本见表格）、**Mod Menu（模组菜单）**。  
+**可选：** **Litematica（投影）**（版本见表格）——只有读取投影选区和「分析选区」联动才需要。  
+全部构建也汇总在 [v2.5.9 全版本发布页](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9)。
+
+| Minecraft 版本 | 需要的 MaLiLib | Fabric API（验证版本） | Litematica（可选） | Java | 下载 |
+|---|---|---|---|---|---|
+| 1.21 – 1.21.1 | 0.21.10 | 0.102.0+1.21 | 0.19.61 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21/custom-block-highlight-2.5.9-mc1.21.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21) |
+| 1.21.2 – 1.21.3 | 0.22.8 | 0.114.1+1.21.3 | 0.20.9 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.3/custom-block-highlight-2.5.9-mc1.21.3.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.3) |
+| 1.21.4 | 0.23.5 | 0.119.4+1.21.4 | 0.21.7 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.4.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.4/custom-block-highlight-2.5.9-mc1.21.4.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.4) |
+| 1.21.5 | 0.24.3 | 0.128.2+1.21.5 | 0.22.5 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.5.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.5/custom-block-highlight-2.5.9-mc1.21.5.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.5) |
+| 1.21.6 – 1.21.8 | 0.25.7 | 0.136.1+1.21.8 | 0.23.7 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.8.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.8/custom-block-highlight-2.5.9-mc1.21.8.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.8) |
+| 1.21.9 – 1.21.10 | 0.26.8 | 0.138.4+1.21.10 | 0.24.9 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.10.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.10/custom-block-highlight-2.5.9-mc1.21.10.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.10) |
+| 1.21.11 | 0.27.20 | 0.141.7+1.21.11 | 0.26.16 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.11.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.11/custom-block-highlight-2.5.9-mc1.21.11.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.11) |
+| 26.1 – 26.1.2 | 0.28.13 | 0.155.5+26.1.2 | 0.27.15 | 25+ | [**custom-block-highlight-2.5.9-mc26.1.2.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.1.2/custom-block-highlight-2.5.9-mc26.1.2.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.1.2) |
+| 26.2 | 0.29.7 | 0.161.2+26.2 | 0.28.9 | 25+ | [**custom-block-highlight-2.5.9-mc26.2.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.2/custom-block-highlight-2.5.9-mc26.2.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.2) |
+| 26.3 | 0.30.3 | 0.170.0+26.3 | 0.29.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.3/custom-block-highlight-2.5.9-mc26.3.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.3) |
+| 26.4 – 26.4.1 (latest) | 0.31.1 | 0.170.0+26.4.1 | 0.30.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.4.1.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.4.1/custom-block-highlight-2.5.9-mc26.4.1.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.4.1) |
+
+> **26.4.2 还不存在**：截至 2026-12-20，26.4 系列最新版本是 **26.4.1**（Mojang 版本清单里没有 26.4.2）。26.4 / 26.4.1 请用 `mc26.4.1` 构建。
+> 同一行的多个补丁版本共用同一个构建，例如 `mc1.21.8` 可用于 1.21.6、1.21.7、1.21.8。
 
 ---
 
@@ -40,11 +68,11 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 
 ## 安装
 
-1. 安装 Fabric Loader（≥ 0.18.0）与 **Fabric API**、**MaLiLib**（0.27.20 验证）、**Mod Menu（模组菜单）**——在模组列表里能看到本模组并打开它的配置界面。
-2. 可选安装 **Litematica**（0.26.16 验证）用于读取投影选区和「分析选区」联动。
-3. 从 [Releases](https://github.com/nobody08243/custom-block-highlight/releases) 下载 `custom-block-highlight-<版本>.jar` 放入 `mods/`。
+1. 安装 Fabric Loader（≥ 0.18.0）与 **Fabric API**、**MaLiLib**（版本见上方下载表）、**Mod Menu（模组菜单）**——在模组列表里能看到本模组并打开它的配置界面。
+2. 可选安装 **Litematica（投影）** 用于读取投影选区和「分析选区」联动。
+3. 按上方表格下载对应 Minecraft 版本的 jar（或到 [Releases](https://github.com/nobody08243/custom-block-highlight/releases)）放入 `mods/`。
 
-> 需要 Java 21+，客户端模组，服务端无需安装。
+> 1.21.x 需要 Java 21+；26.x 需要 Java 25+；客户端模组，服务端无需安装。
 
 ## 热键（默认全部为空，需要自己绑定）
 

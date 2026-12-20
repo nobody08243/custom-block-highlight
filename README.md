@@ -1,12 +1,40 @@
 # Custom Block Highlight
 
-Minecraft **1.21.11** Fabric client mod: see-through highlight for chosen blocks inside a Litematica selection (or around the player when there is no selection), with a bottom-right HUD showing coordinates. Configured via MaLiLib.
+Minecraft **1.21 – 26.4.1** Fabric client mod (multi-version builds): see-through highlight for chosen blocks inside a Litematica selection (or around the player when there is no selection), with a bottom-right HUD showing coordinates. Configured via MaLiLib.
 
 **English** | [简体中文](README.zh-CN.md)
 
 ![cover](docs/cover.png)
 
 Author: **nobody08243 & AI** · License: MIT · Client-only
+
+---
+
+## Download (choose your Minecraft version)
+
+Every file below is the **same mod version 2.5.9** with the same features; only the Minecraft version adapter differs.
+Download the jar for your Minecraft version and drop it into `.minecraft/mods/`.
+
+**Required for every version:** Fabric Loader (≥ 0.18.0), **Fabric API**, **MaLiLib** (version in the table), **Mod Menu** (模组菜单).  
+**Optional:** **Litematica** (version in the table) — only needed for reading Litematica selections and the "Area Analysis" linkage.  
+All builds are also attached to the [v2.5.9 all-versions release](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9).
+
+| Minecraft | Required MaLiLib | Fabric API (tested) | Litematica (optional) | Java | Download |
+|---|---|---|---|---|---|
+| 1.21 – 1.21.1 | 0.21.10 | 0.102.0+1.21 | 0.19.61 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21/custom-block-highlight-2.5.9-mc1.21.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21) |
+| 1.21.2 – 1.21.3 | 0.22.8 | 0.114.1+1.21.3 | 0.20.9 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.3/custom-block-highlight-2.5.9-mc1.21.3.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.3) |
+| 1.21.4 | 0.23.5 | 0.119.4+1.21.4 | 0.21.7 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.4.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.4/custom-block-highlight-2.5.9-mc1.21.4.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.4) |
+| 1.21.5 | 0.24.3 | 0.128.2+1.21.5 | 0.22.5 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.5.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.5/custom-block-highlight-2.5.9-mc1.21.5.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.5) |
+| 1.21.6 – 1.21.8 | 0.25.7 | 0.136.1+1.21.8 | 0.23.7 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.8.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.8/custom-block-highlight-2.5.9-mc1.21.8.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.8) |
+| 1.21.9 – 1.21.10 | 0.26.8 | 0.138.4+1.21.10 | 0.24.9 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.10.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.10/custom-block-highlight-2.5.9-mc1.21.10.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.10) |
+| 1.21.11 | 0.27.20 | 0.141.7+1.21.11 | 0.26.16 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.11.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.11/custom-block-highlight-2.5.9-mc1.21.11.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.11) |
+| 26.1 – 26.1.2 | 0.28.13 | 0.155.5+26.1.2 | 0.27.15 | 25+ | [**custom-block-highlight-2.5.9-mc26.1.2.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.1.2/custom-block-highlight-2.5.9-mc26.1.2.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.1.2) |
+| 26.2 | 0.29.7 | 0.161.2+26.2 | 0.28.9 | 25+ | [**custom-block-highlight-2.5.9-mc26.2.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.2/custom-block-highlight-2.5.9-mc26.2.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.2) |
+| 26.3 | 0.30.3 | 0.170.0+26.3 | 0.29.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.3/custom-block-highlight-2.5.9-mc26.3.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.3) |
+| 26.4 – 26.4.1 (latest) | 0.31.1 | 0.170.0+26.4.1 | 0.30.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.4.1.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.4.1/custom-block-highlight-2.5.9-mc26.4.1.jar) · [release notes](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.4.1) |
+
+> **26.4.2 does not exist**: as of 2026-12-20 the latest release in the 26.4 line is **26.4.1** (Mojang's version manifest has no 26.4.2). Use the `mc26.4.1` build for 26.4 and 26.4.1.
+> Patches in the same row share one build: e.g. `mc1.21.8` works on 1.21.6, 1.21.7 and 1.21.8.
 
 ---
 
