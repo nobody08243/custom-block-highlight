@@ -106,5 +106,6 @@
   "customblockhighlight.config.generic.value.scanMode.selection": "仅投影选区",
   "customblockhighlight.config.generic.value.scanMode.player": "仅玩家周围",
   "customblockhighlight.msg.link_selection_changed": "选区已更换，联动添加的方块已自动移除",
-  "customblockhighlight.hud.unscanned": "未扫描区块 %d · 已扫 %d%%"
+  "customblockhighlight.hud.unscanned": "未扫描区块 %d · 已扫 %d%%",
+  "customblockhighlight.hud.recorded": "已记录: %d"
 }

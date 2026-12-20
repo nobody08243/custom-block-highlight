@@ -6,7 +6,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
@@ -53,6 +55,11 @@ public final class BlockScanner {
 	private static final HashSet<Long> doneSections = new HashSet<>();
 	private static String status = "";
 	private static String refreshStamp = "";
+	/** 已记录的“标记方块”数量：只在扫到新标记方块时增加、只在检测到被移除时减少，不随玩家远离而减少。 */
+	private static int recorded = 0;
+	private static double lastPassPx;
+	private static double lastPassPz;
+	private static int validateTick;
 	private static final Identifier WATER_ID = Identifier.withDefaultNamespace("water");
 	private static final Identifier LAVA_ID = Identifier.withDefaultNamespace("lava");
 	private static String lastSelKey = "";
@@ -143,9 +150,35 @@ public final class BlockScanner {
 		return LAVA_ID.equals(id) && liquidMode(Configs.Generic.LAVA_SCAN) != 0;
 	}
 
+	/** 已记录的标记方块总数（联动模式直接用联动命中数）。 */
+	public static int recordedCount() {
+		return LinkFocus.active() ? hits.size() : recorded;
+	}
+
+	private static boolean isMarkedBlock(Block b) {
+		if (LinkFocus.active()) {
+			return LinkFocus.blocks().contains(b);
+		}
+		if (targets.contains(b)) {
+			return true;
+		}
+		if (b == Blocks.WATER) {
+			return liquidMode(Configs.Generic.WATER_SCAN) != 0;
+		}
+		if (b == Blocks.LAVA) {
+			return liquidMode(Configs.Generic.LAVA_SCAN) != 0;
+		}
+		return false;
+	}
+
+	private static void clearFound() {
+		found.clear();
+		recorded = 0;
+	}
+
 	public static void resetProgress() {
 		refreshStamp = "";
-		found.clear();
+		clearFound();
 		doneSections.clear();
 		hits = List.of();
 		hitsVersion++;
@@ -185,7 +218,7 @@ public final class BlockScanner {
 			rebuildTargets();
 		}
 		if (targets.isEmpty() && !waterloggedMode && waterMode == 0 && lavaMode == 0) {
-			found.clear();
+			clearFound();
 			hits = List.of();
 			hitsVersion++;
 			status = Lang.t("customblockhighlight.status.no_targets");
@@ -225,10 +258,8 @@ public final class BlockScanner {
 				lastCenter = c;
 				hasCenter = true;
 				if (first) {
-					found.clear();
+					clearFound();
 					doneSections.clear();
-				} else {
-					pruneFoundToBoxes(sel);
 				}
 				rBox = 0;
 				rChunk = 0;
@@ -248,7 +279,7 @@ public final class BlockScanner {
 		if (!sk.equals(lastSelKey) || !tk.equals(lastTgtKey)) {
 			lastSelKey = sk;
 			lastTgtKey = tk;
-			found.clear();
+			clearFound();
 			doneSections.clear();
 			rBox = 0;
 			rChunk = 0;
@@ -262,6 +293,22 @@ public final class BlockScanner {
 			streamDirBox = -1;
 		}
 
+		// 因为“最大显示距离”被跳过的区块没有扫描、也不算已扫：玩家走近后（移动 ≥8 格）自动重跑一遍，
+		// 把新进入显示范围的区块扫掉（已扫区块节命中缓存直接跳过，不会重扫）。
+		int maxDistNow = Configs.Generic.MAX_DISTANCE.getIntegerValue();
+		if (complete && maxDistNow > 0 && unscannedChunks() > 0) {
+			double mx = client.player.getX() - lastPassPx;
+			double mz = client.player.getZ() - lastPassPz;
+			if (mx * mx + mz * mz >= 64.0) {
+				sectionsDone = 0;
+				chunksDone = 0;
+				rBox = 0;
+				rChunk = 0;
+				rSec = rLocal = 0;
+				complete = false;
+			}
+		}
+
 		if (complete && incr) {
 			publish();
 			status = Lang.t("customblockhighlight.status.done", detail, hits.size());
@@ -272,7 +319,7 @@ public final class BlockScanner {
 	}
 
 	private static void clear(String msg) {
-		found.clear();
+		clearFound();
 		doneSections.clear();
 		hits = List.of();
 		hitsVersion++;
@@ -285,30 +332,6 @@ public final class BlockScanner {
 		chunksTotal = chunksDone = 0;
 		sectionsTotal = sectionsDone = 0;
 		status = msg;
-	}
-
-	/** 玩家移动后重新居心：丢弃已经不在新框内的旧命中（框内的保留，不用重扫）。 */
-	private static void pruneFoundToBoxes(SelectionSource.Result sel) {
-		if (found.isEmpty()) {
-			return;
-		}
-		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-		for (SelectionSource.Box b : sel.boxes()) {
-			minX = Math.min(minX, b.min().getX());
-			minY = Math.min(minY, b.min().getY());
-			minZ = Math.min(minZ, b.min().getZ());
-			maxX = Math.max(maxX, b.max().getX());
-			maxY = Math.max(maxY, b.max().getY());
-			maxZ = Math.max(maxZ, b.max().getZ());
-		}
-		final int fx0 = minX, fy0 = minY, fz0 = minZ, fx1 = maxX, fy1 = maxY, fz1 = maxZ;
-		found.keySet().removeIf(k -> {
-			int x = BlockPos.getX(k);
-			int y = BlockPos.getY(k);
-			int z = BlockPos.getZ(k);
-			return x < fx0 || x > fx1 || y < fy0 || y > fy1 || z < fz0 || z > fz1;
-		});
 	}
 
 	private static void rebuildTargets() {
@@ -382,6 +405,8 @@ public final class BlockScanner {
 		px = client.player.getX();
 		py = client.player.getY();
 		pz = client.player.getZ();
+		lastPassPx = px;
+		lastPassPz = pz;
 		double cutoffCd = computeCutoffCd(limit);
 		ClientLevel level = client.level;
 		int checked = 0;
@@ -483,8 +508,7 @@ public final class BlockScanner {
 					cz = cachedCzs[ii];
 					cd = cachedCds[ii];
 					if (cd > cutoffCd) {
-						// 列表按距离升序：后面的区块不可能再找到更近的方块 → 本盒结束
-						chunksDone += count - ci;
+						// 列表按距离升序：后面的区块不可能再找到更近的方块 → 本盒结束（这些区块未扫描，不计入已扫）
 						break;
 					}
 				} else {
@@ -496,7 +520,6 @@ public final class BlockScanner {
 					double dz = ((cz << 4) + 8) - pz;
 					cd = dx * dx + dz * dz;
 					if (cd > cutoffCd) {
-						chunksDone++;
 						continue;
 					}
 				}
@@ -522,14 +545,12 @@ public final class BlockScanner {
 					double qx = Math.max(0.0, Math.max(x0 - px, px - (x1 + 1)));
 					double qz = Math.max(0.0, Math.max(z0 - pz, pz - (z1 + 1)));
 					if (qx * qx + qz * qz > cullSq) {
-						chunksDone++;
-						if (incr) {
-							// 不标记区块节完成：玩家走近后还需要重新扫这里（只在玩家模式下会走到这条分支）
-						}
+						// 整块在最大显示距离外：未扫描，不计入 chunksDone，也不写缓存（走近后重跑会扫）
 						continue;
 					}
 				}
 
+				boolean chunkAllDone = true;
 				int sec0 = (ci == startChunk) ? boxStartSec : 0;
 				for (int si = sec0; si < sections.length; si++) {
 					LevelChunkSection section = sections[si];
@@ -544,6 +565,7 @@ public final class BlockScanner {
 
 					long sKey = (((long) cx) << 42) ^ (((long) cz) << 16) ^ (si & 0xFFFF);
 					if (incr && doneSections.contains(sKey)) {
+						sectionsDone++;
 						continue;
 					}
 					// 只有完整落在扫描框内的区块节才能写进缓存：边缘区块节在玩家移动/框变化后
@@ -558,9 +580,9 @@ public final class BlockScanner {
 						double scy = secMinY + 8.0 - py;
 						double scz = baseZ + 8.0 - pz;
 						if (scx * scx + scy * scy + scz * scz > cullSq) {
-							markDone(incr && fullInside, sKey);
+							// 距离外未扫描：不写缓存、不算进度、该区块不算已扫完（走近后重跑会补扫）
+							chunkAllDone = false;
 							skipped++;
-							sectionsDone++;
 							continue;
 						}
 					}
@@ -656,7 +678,20 @@ public final class BlockScanner {
 									match = true;
 								}
 								if (match) {
-									found.put(BlockPos.asLong(wx, wy, wz), block);
+									long key = BlockPos.asLong(wx, wy, wz);
+									Block prev = found.put(key, block);
+									if (prev == null) {
+										if (isMarkedBlock(block)) {
+											recorded++;
+										}
+									} else if (prev != block) {
+										if (isMarkedBlock(prev)) {
+											recorded--;
+										}
+										if (isMarkedBlock(block)) {
+											recorded++;
+										}
+									}
 								}
 							}
 						}
@@ -676,13 +711,17 @@ public final class BlockScanner {
 						rChunk = ci + 1;
 						rSec = 0;
 						rLocal = 0;
-						chunksDone++;
+						if (chunkAllDone) {
+							chunksDone++;
+						}
 						publish();
 						status = Lang.t("customblockhighlight.status.near_full", detail, hits.size());
 						return;
 					}
 				}
-				chunksDone++;
+				if (chunkAllDone) {
+					chunksDone++;
+				}
 			}
 			rBox = bi + 1;
 			rChunk = 0;
@@ -771,7 +810,7 @@ public final class BlockScanner {
 		if (hits.isEmpty() && found.isEmpty() && doneSections.isEmpty() && !complete && Lang.t("customblockhighlight.status.disabled").equals(status)) {
 			return;
 		}
-		found.clear();
+		clearFound();
 		doneSections.clear();
 		hits = List.of();
 		hitsVersion++;
@@ -787,57 +826,103 @@ public final class BlockScanner {
 	}
 
 	/**
-	 * 校验当前已高亮的方块是否还在/还是目标：玩家挖掉或换掉后立即移除，不必重扫整个选区。
+	 * 校验已记录的方块是否还在/还是同一种目标：玩家挖掉或替换后立即移除。
+	 * 每 tick 校验 HUD 列表里的命中；每 10 tick 校验全部已记录位置（远离玩家的也能检测到被挖掉）。
 	 * 区块未加载的位置无法校验，保留原样。
 	 */
 	public static void validateHits(Minecraft client) {
-		if (hits.isEmpty() || client.level == null) {
+		if (client.level == null || (hits.isEmpty() && found.isEmpty())) {
 			return;
 		}
 		ClientLevel level = client.level;
-		List<Hit> list = hits;
 		boolean link = LinkFocus.active();
-		Set<Block> linkBlocks = link ? Collections.newSetFromMap(new java.util.IdentityHashMap<>()) : null;
-		if (link) {
-			linkBlocks.addAll(LinkFocus.blocks());
-		}
 		boolean wl = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
 		int wMode = liquidMode(Configs.Generic.WATER_SCAN);
 		int lMode = liquidMode(Configs.Generic.LAVA_SCAN);
-		List<Hit> kept = null;
-		for (int i = 0; i < list.size(); i++) {
-			Hit h = list.get(i);
-			BlockPos p = h.pos();
-			if (!level.hasChunkAt(p)) {
-				if (kept != null) {
-					kept.add(h);
+		boolean anyLiquid = wMode != 0 || lMode != 0;
+
+		// 1) 每 tick：校验 HUD 列表里的命中
+		if (!hits.isEmpty()) {
+			List<Hit> list = hits;
+			List<Hit> kept = null;
+			for (int i = 0; i < list.size(); i++) {
+				Hit h = list.get(i);
+				BlockPos p = h.pos();
+				if (!level.hasChunkAt(p)) {
+					if (kept != null) {
+						kept.add(h);
+					}
+					continue;
 				}
-				continue;
-			}
-			BlockState st = level.getBlockState(p);
-			Block b = st.getBlock();
-			boolean matched = link
-					? linkBlocks.contains(b)
-					: targets.contains(b) || (wl && BlockCompat.isWaterlogged(st)) || matchesLiquid(st, wMode, lMode);
-			// 还必须仍是同一种方块：例如水源被台阶/石板填成含水方块后，旧的“水”命中应移除而不是继续显示原 ID
-			boolean ok = matched && (link || BlockCompat.keyOf(b).equals(h.blockId()));
-			if (ok) {
-				if (kept != null) {
-					kept.add(h);
-				}
-			} else {
-				if (kept == null) {
-					kept = new ArrayList<>(list.size());
-					for (int j = 0; j < i; j++) {
-						kept.add(list.get(j));
+				BlockState st = level.getBlockState(p);
+				Block b = st.getBlock();
+				boolean ok;
+				if (link) {
+					ok = LinkFocus.blocks().contains(b);
+				} else {
+					long key = BlockPos.asLong(p.getX(), p.getY(), p.getZ());
+					Block expected = found.get(key);
+					boolean matched = targets.contains(b)
+							|| (wl && BlockCompat.isWaterlogged(st))
+							|| (anyLiquid && matchesLiquid(st, wMode, lMode));
+					ok = matched && (expected == null || expected == b);
+					if (!ok) {
+						Block old = found.remove(key);
+						if (old != null && isMarkedBlock(old)) {
+							recorded = Math.max(0, recorded - 1);
+						}
 					}
 				}
-				found.remove(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
+				if (ok) {
+					if (kept != null) {
+						kept.add(h);
+					}
+				} else {
+					if (kept == null) {
+						kept = new ArrayList<>(list.size());
+						for (int j = 0; j < i; j++) {
+							kept.add(list.get(j));
+						}
+					}
+				}
+			}
+			if (kept != null) {
+				hits = Collections.unmodifiableList(kept);
+				hitsVersion++;
 			}
 		}
-		if (kept != null) {
-			hits = Collections.unmodifiableList(kept);
-			hitsVersion++;
+
+		// 2) 每 10 tick：校验全部已记录位置（包括不在 HUD 前 N 行的远处记录）
+		if (link || found.isEmpty() || (++validateTick % 10) != 0) {
+			return;
+		}
+		boolean changed = false;
+		Iterator<Map.Entry<Long, Block>> it = found.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<Long, Block> e = it.next();
+			long k = e.getKey();
+			int x = BlockPos.getX(k);
+			int y = BlockPos.getY(k);
+			int z = BlockPos.getZ(k);
+			if (!level.hasChunk(x >> 4, z >> 4)) {
+				continue;
+			}
+			BlockState st = level.getBlockState(new BlockPos(x, y, z));
+			Block b = st.getBlock();
+			Block expected = e.getValue();
+			boolean ok = b == expected && (targets.contains(b)
+					|| (wl && BlockCompat.isWaterlogged(st))
+					|| (anyLiquid && matchesLiquid(st, wMode, lMode)));
+			if (!ok) {
+				it.remove();
+				if (isMarkedBlock(expected)) {
+					recorded = Math.max(0, recorded - 1);
+				}
+				changed = true;
+			}
+		}
+		if (changed) {
+			publish();
 		}
 	}
 

@@ -17,13 +17,15 @@ import com.customblockhighlight.Lang;
 import com.customblockhighlight.compat.BlockCompat;
 
 /**
- * 右下角 HUD：第一行「透视 数量 | 扫描状态」，下面最多 8 行 方块名称 x,y,z。
+ * 右下角 HUD：
+ *   第一行「透视 数量 | 扫描状态」
+ *   第二行「已记录: N」——已记录（扫到过、且未被挖掉/替换）的标记方块总数，不随玩家远离而减少
+ *   下面最多 8 行 方块名称 x,y,z
  * hudNameMode 配置决定方块显示为 ID（minecraft:xxx）还是本地化名称（如 草方块）。
  * 面板宽度有上限（不超过屏幕宽度的 42%，最多 260 像素），文字过长时截断加省略号，
- * 坐标保持可见（先截断名称），不会因为长名字/长状态把下方屏幕铺满。
+ * 坐标保持可见（先截断名称）。打开任何界面 / F1 隐藏界面时自动隐藏。
  *
- * 【移植边界】只用到 GuiGraphics.fill / drawString(Font, String, x, y, color, shadow) 和 Font.width/lineHeight/plainSubstrByWidth，
- * 这些接口在 1.20~1.21.x 基本稳定；如果新版本改了文本绘制签名，只改这里。
+ * 【移植边界】只用到 GuiGraphics.fill / drawString(Font, String, x, y, color, shadow) 和 Font.width/lineHeight/plainSubstrByWidth。
  */
 public final class HudOverlay {
 	private static final int MAX_LINES = 8;
@@ -31,6 +33,10 @@ public final class HudOverlay {
 	private static final int MIN_PANEL_W = 110;
 	private static final int MAX_PANEL_W = 260;
 	private static final float MAX_SCREEN_FRACTION = 0.42f;
+	private static final int COLOR_HEAD = 0xFF7FDBFF;
+	private static final int COLOR_RECORDED = 0xFF9BE28B;
+	private static final int COLOR_LINE = 0xFFFFFFFF;
+	private static final int COLOR_MORE = 0xFFAAAAAA;
 	private static final Map<Identifier, String> NAME_CACHE = new HashMap<>();
 
 	private HudOverlay() {
@@ -56,13 +62,20 @@ public final class HudOverlay {
 			}
 		}
 		int shown = Math.min(hits.size(), MAX_LINES);
-		List<String> texts = new ArrayList<>(MAX_LINES + 2);
+		List<String> texts = new ArrayList<>(MAX_LINES + 3);
+		List<Integer> colors = new ArrayList<>(MAX_LINES + 3);
+
 		texts.add(clip(font, Lang.t("customblockhighlight.hud.head", hits.size(), BlockScanner.status()), capW));
+		colors.add(COLOR_HEAD);
+		texts.add(Lang.t("customblockhighlight.hud.recorded", BlockScanner.recordedCount()));
+		colors.add(COLOR_RECORDED);
 		for (int i = 0; i < shown; i++) {
 			texts.add(clipLine(font, hits.get(i), capW));
+			colors.add(COLOR_LINE);
 		}
 		if (hits.size() > shown) {
 			texts.add("…+" + (hits.size() - shown));
+			colors.add(COLOR_MORE);
 		}
 
 		int maxW = 0;
@@ -84,8 +97,7 @@ public final class HudOverlay {
 		int y = y1 + PAD;
 		int textX = x1 + PAD;
 		for (int i = 0; i < texts.size(); i++) {
-			int color = i == 0 ? 0xFF7FDBFF : (i == texts.size() - 1 && hits.size() > shown ? 0xFFAAAAAA : 0xFFFFFFFF);
-			graphics.drawString(font, texts.get(i), textX, y, color, true);
+			graphics.drawString(font, texts.get(i), textX, y, colors.get(i), true);
 			y += lh;
 		}
 	}

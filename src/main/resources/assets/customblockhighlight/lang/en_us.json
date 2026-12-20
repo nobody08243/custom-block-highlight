@@ -106,5 +106,6 @@
   "customblockhighlight.config.generic.value.scanMode.selection": "Selection only",
   "customblockhighlight.config.generic.value.scanMode.player": "Player only",
   "customblockhighlight.msg.link_selection_changed": "Selection changed — linked blocks removed",
-  "customblockhighlight.hud.unscanned": "Unscanned chunks %d · %d%%"
+  "customblockhighlight.hud.unscanned": "Unscanned chunks %d · %d%%",
+  "customblockhighlight.hud.recorded": "Recorded: %d"
 }

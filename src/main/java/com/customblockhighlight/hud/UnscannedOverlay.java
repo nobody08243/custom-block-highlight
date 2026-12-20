@@ -23,7 +23,7 @@ public final class UnscannedOverlay {
 			return;
 		}
 		int remaining = BlockScanner.unscannedChunks();
-		if (remaining <= 0 || BlockScanner.isScanComplete()) {
+		if (remaining <= 0) {
 			return;
 		}
 		Font font = client.font;
