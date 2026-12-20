@@ -1,59 +1,107 @@
-# Custom Block Highlight (自定义方块高亮) 2.3.3
+# Custom Block Highlight（自定义方块高亮）
 
-**Authors:** nobody08243 & AI  
-**Version:** 2.3.3  
-**Game:** Minecraft 1.21.11 (Fabric, client-only)
+Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选区或玩家周围穿墙高亮你指定的方块，右下角 HUD 实时显示方块名称和坐标。基于 MaLiLib 配置界面。
 
-Through-wall highlight for chosen blocks inside a Litematica selection, or around the player when there is no selection. Per-block colors, waterlogged detection, HUD with block name/ID + coordinates. Config screen via MaLiLib.
+![cover](docs/cover.png)
 
-## 2.3.3 变更
-- 联动提示改为同时用 MaLiLib 的 GUI 消息显示在投影界面最上层（GuiBase 每帧最后一步画消息，不会被界面盖住），5 秒后自动消失；动作栏提示保留。
+作者：**nobody08243 & AI** · 许可：MIT · 仅客户端（client-only）
 
-## 2.3.2 变更
-- 分析选区联动支持**多选**：点多个方块条目各自加入/移出焦点集合，一次读档同时找这些方块、全部高亮并显示坐标。
-- 配置界面去掉重复的 `已含水检测`（只在选方块界面保留开关；该值仍照常持久化）。
+---
 
-## 2.3.1 变更
-- **联动时不再重新扫描**：点击分析选区里的方块后，改为在后台线程用原版 RegionFile/NbtIo 直接读取存档的 region 文件（*.mca）里区块的 block_states 调色板来解码坐标（单人/内置服务器、且选区覆盖区域文件 ≤ 65536 个时启用；否则回退内存扫描）。HUD 显示 `读档 x/y 区域 · 区块N · 命中N`。
-- 已保存到磁盘的区块才有数据；region 文件读取在哈希映射里按距离排序、只保留最近的若干命中。
+## 功能特性
 
-## 2.3.0 变更
-- **超大选区流式分区块扫描**：不再按体积跳过整盒。区块列数 ≤ 262144 时按离玩家距离排序扫描；更大的选区改为不建大数组的流式逐区块扫描（从最近的角开始，可断点续扫），HUD 状态显示 `扫N% · 未扫区块N · 命中N`。
-- **与 Litematica「分析选区」（材料列表 GuiMaterialList）联动**：在分析选区界面左键点击某个方块条目 → 只扫描并穿墙高亮该方块，右下角 HUD 显示它的坐标；再点同一个条目取消联动（动作栏有提示）。实现为纯轮询 + 反射读 MaLiLib 字段，无 Mixin；litematica 仅为编译期依赖（modCompileOnly）。
-- 清理：移除体积上限配置与 Box.volume()。
+### 1. 三种扫描范围
+| 模式 | 说明 |
+|---|---|
+| **投影选区（优先）** | 装了 [Litematica](https://modrinth.com/mod/litematica) 且当前有选区时，只扫描选区内部；选区角点没设全时不会乱扫到选区外（HUD 提示“投影选区无效”）。 |
+| **玩家周围** | 没有投影选区时，自动扫描以玩家为中心、半径可调（8~384 格）的立方体范围。 |
+| **与投影「分析选区」联动** | 在 Litematica 的材料列表界面左键点击方块条目（可多选），本模组直接读取存档 region 文件解码坐标，在右下角列出坐标并穿墙高亮；提示显示在投影界面最上层。 |
 
-## 2.2.0 变更
-- **去掉模组自带的手动选区**：删除 manualBoxEnabled / manualMin/Max X,Y,Z / setCorner1 / setCorner2 配置与热键及相关代码。
-- 扫描范围只来自：**Litematica 投影选区**（有选区就只扫选区内部），没有选区时扫描**玩家周围**（可关闭）。
+### 2. 穿墙高亮绘制
+- 每个目标方块可单独配色（默认青色半透明，10 种预设颜色循环切换）；贴脸时框会略微外扩，避免被近裁剪面切掉。
+- **超大选区**：超过 262144 个区块列时自动切换为不建大数组的流式逐区块扫描（从离玩家最近的角开始，可断点续扫），HUD 状态显示 `扫N% · 未扫区块N · 命中N`。
+- **光影兼容（Iris / Oculus）**：检测到 shaderpack 启用时，自动改为在 HUD 层用 2D 投影绘制（不碰光影管线、不被后处理覆盖、无冲突）；未开光影时使用 3D 逐面渲染（原版 / Sodium 均正常）。
+- 区块节级剔除 + 增量扫描缓存 + 每 tick 方块数/时间双预算，扫描大范围不卡顿。
 
-## 2.1.0 变更
-- **投影选区只扫选区**：只要 Litematica 有选区，就只扫描选区内部；选区角点没设全时也不回退到玩家周围（HUD 会提示“投影选区无效(…)”），并把选区读取失败原因写进日志（logger `customblockhighlight`）。
-- **修复配置界面右侧被挡住**：补全 `scanWaterlogged` / `showHud` / `scanSpeed` 缺少的语言键（之前显示名回退成很长的配置键名，把右侧控件挤出屏幕）。
-- **HUD 方块名称可配置**：新增 `hudNameMode` 选项（`ID` / `中文名称`），右下角 HUD 可按 ID（minecraft:xxx）或当前语言的方块名显示。
-- **扫描提速**：内层循环按行预计算距离、整行剪枝；恢复扫描位置不再逐格判断；命中已满时按距离阈值提前结束剩余区块；目标列表用版本号判断变化，不再每 tick 拼字符串；默认扫描速度 6→8，每 tick 方块/时间预算提高（可在配置里调 1~10）。
-- 清理：移除无用方法/导入、HudNameMode 枚举、Targets 不可变快照缓存、InputHandler 去重。
+### 3. 右下角 HUD
+- 第一行：`透视 数量 | 状态/进度`；下面最多 8 行 `方块名  x,y,z`。
+- 方块名称可切换显示 **ID**（`minecraft:diamond_ore`）或 **中文/当前语言名**（`钻石矿石`）。
 
-## 2.0.0 变更
-- **所有默认热键留空（未绑定）**：enabled / openGui / addLookingBlock / setCorner1 / setCorner2 / resetScan 默认都不绑定按键，进游戏后到 MaLiLib 配置界面（或按键设置里的 MaLiLib 分类）自行绑定。默认值集中在 `ConfigDefaults.java`。
-- 为方便以后移植到更高 MC 版本做了分层：版本敏感代码集中到 `compat/` 包；渲染后端抽成 `RenderBackend` 接口；HUD 抽到 `hud/HudOverlay`；入口只做事件接线。移植说明见 `PORTING.md`。
-- 移除 `RegistryUtil` 的反射式方块查询，改为 `compat/BlockCompat` 里直接调用当前版本的注册表 API。
+### 4. 扫描规则
+- **目标方块列表**：选方块界面（搜索、网格点选、手打 ID、添加防爆、清空目标、删除/改色）。
+- **已含水检测**（选方块界面开关）：额外高亮被水填充（waterlogged）的方块。
+- **水检测 / 岩浆检测**（配置界面）：`关闭` / `只扫水源(岩浆源)`（仅 fluid level=0）/ `水源+水流（岩浆源+流动岩浆）`。
+- 最大显示数量（1~800）、最大显示距离（0~2048，0=不限）。
 
-## 功能（与截图一致）
-- 范围来源：Litematica 投影选区（优先，存在时只扫选区内部）；无选区时扫描玩家周围。
-- 穿墙彩色框（每方块可单独配色）、贴脸略放大；右下角 HUD（数量、状态、最多 8 行 名称+坐标）。
-- 区块节级剔除与增量扫描；单次体积超过 1600 万的选区会跳过并提示。
-- 配置界面顶部「目标方块 · 颜色 · 删除」进入选方块界面：搜索、网格点选、手打 ID、添加防爆、清空目标、已含水开关、HUD 开关、10 种预设颜色循环。
+---
 
-## 依赖
-- Fabric API
-- MaLiLib（配置界面/热键，0.27.20 验证）
-- 可选：Litematica（读取投影选区，0.26.16 验证）
+## 安装
 
-## 构建
-需要 JDK 21+（Loom 1.19 运行 Gradle 的守护进程需要 JDK 25+）。
+1. 安装 Fabric Loader（≥ 0.18.0）与 **Fabric API**、**MaLiLib**（0.27.20 验证）。
+2. 可选安装 **Litematica**（0.26.16 验证）用于读取投影选区和「分析选区」联动。
+3. 从 [Releases](https://github.com/nobody08243/custom-block-highlight/releases) 下载 `custom-block-highlight-<版本>.jar` 放入 `mods/`。
+
+> 需要 Java 21+，客户端模组，服务端无需安装。
+
+## 热键（默认全部为空，需要自己绑定）
+
+在 MaLiLib 配置界面（游戏内菜单/模组设置里打开，或给 `openGui` 绑定一个按键）中：
+
+| 配置项 | 作用 |
+|---|---|
+| `enabled` 启用透视 | 总开关（支持热键切换） |
+| `openGui` 打开配置界面 | 打开本模组配置界面 |
+| `addLookingBlock` 添加准星方块 | 把准星指向的方块加入目标列表 |
+| `resetScan` 重置扫描进度 | 清空扫描缓存强制重扫 |
+
+## 配置项一览
+
+| 配置项 | 默认 | 说明 |
+|---|---|---|
+| `preferLitematica` 优先使用投影选区 | 开 | 有 Litematica 选区时只扫选区 |
+| `enablePlayerScan` 无选区时扫描玩家周围 | 开 | |
+| `playerScanRadius` 玩家扫描半径 | 32 | 8~384 |
+| `maxHits` 最大显示数量 | 48 | 1~800 |
+| `maxDistance` 最大显示距离 | 64 | 0~2048，0=不限 |
+| `incrementalScan` 仅扫描未检测区域 | 开 | 增量缓存 |
+| `showHud` 显示右下角 HUD | 开 | |
+| `hudNameMode` HUD 方块名称显示 | ID | ID / 中文名称 |
+| `waterScan` 水检测 | 关闭 | 关闭 / 只扫水源 / 水源+水流 |
+| `lavaScan` 岩浆检测 | 关闭 | 关闭 / 只扫岩浆源 / 岩浆源+流动岩浆 |
+| `scanSpeed` 扫描速度 | 8 | 1~10 |
+| `highlightColor` 高亮颜色 | #59F2FF59 | 默认颜色（每方块可在选方块界面单独改） |
+
+扫描内部参数（体积/预算等）集中在 `ConfigDefaults.java`。
+
+## 与其它模组的兼容性
+
+- **不修改游戏内容**：纯客户端只读，不注册方块/物品/网络包，无 Mixin，不写存档（只读取 region 文件），只写自己的配置文件。
+- **Sodium / Sodium Extra**：使用独立的小型 RenderPass，不经手区块渲染管线，正常共存。
+- **Iris / Oculus 光影**：开启 shaderpack 时自动切换到 HUD 2D 投影绘制，不会与光影帧缓冲冲突，也不会被后处理覆盖。
+- **Litematica**：通过官方 API 反射读取选区；分析选区联动使用 `GuiMaterialList`/`MaterialListEntry` 公开类，未安装 Litematica 时相关功能自动跳过。
+- **MaLiLib**：配置界面由 MaLiLib 提供，退出游戏自动保存。
+
+## 从源码构建
 
 ```bash
 ./gradlew build
+# 产物：build/libs/custom-block-highlight-<version>.jar
 ```
 
-输出：`build/libs/custom-block-highlight-2.3.3.jar`
+需要 JDK 21+（Loom 1.19 的 Gradle 守护进程需要 JDK 25+）。移植到其它 MC 版本见 `PORTING.md`。
+
+## English
+
+**Custom Block Highlight** is a client-side Fabric mod for Minecraft 1.21.11 that draws see-through colored boxes around chosen blocks inside a Litematica selection (or around the player when there is no selection), with a bottom-right HUD showing block names/IDs and coordinates.
+
+- **Selection sources**: Litematica area selection (priority), player-range scan, and Litematica *Area Analysis* (material list) linkage — click block entries (multi-select) to read coordinates directly from world region files and highlight them, with prompts rendered on top of Litematica's GUI.
+- **Rendering**: 3D boxes (vanilla / Sodium) or automatic 2D HUD projection when an Iris/Oculus shaderpack is active, so it stays compatible with mainstream shaders.
+- **Scanning**: chunk-section culling, incremental cache, per-tick budget, streaming chunk scan for huge selections, HUD progress with unscanned-chunk count.
+- **Extras**: per-block colors, waterlogged detection, water/lava source-only vs. source+flowing modes, HUD ID/localized-name toggle.
+- **Client-only, read-only**: no Mixins, no world writes, no gameplay changes.
+
+Requires Fabric API and MaLiLib; Litematica is optional. All keybinds are unbound by default. Configuration defaults live in `ConfigDefaults.java`.
+
+## License
+
+MIT

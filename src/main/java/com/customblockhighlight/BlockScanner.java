@@ -47,10 +47,10 @@ public final class BlockScanner {
 	}
 
 	private static List<Hit> hits = List.of();
+	private static int hitsVersion;
 	private static final HashMap<Long, Block> found = new HashMap<>();
 	private static final HashSet<Long> doneSections = new HashSet<>();
 	private static String status = "未扫描";
-	private static SelectionSource.Kind source = SelectionSource.Kind.NONE;
 	private static String lastSelKey = "";
 	private static String lastTgtKey = "";
 	private static int rBox;
@@ -69,6 +69,9 @@ public final class BlockScanner {
 	private static final IdentityHashMap<Block, Identifier> idCache = new IdentityHashMap<>();
 
 	private static int cachedForBox = -1;
+	private static int streamDirBox = -1;
+	private static int streamDirX = 1;
+	private static int streamDirZ = 1;
 	private static double cachedPx, cachedPz;
 	private static int[] cachedCxs = new int[0];
 	private static int[] cachedCzs = new int[0];
@@ -82,12 +85,13 @@ public final class BlockScanner {
 		return hits;
 	}
 
-	public static String status() {
-		return status;
+	/** hits 列表每次变化（重扫/完成/发布）都递增，渲染端据此缓存盒子列表。 */
+	public static int hitsVersion() {
+		return hitsVersion;
 	}
 
-	public static SelectionSource.Kind source() {
-		return source;
+	public static String status() {
+		return status;
 	}
 
 	public static boolean isScanComplete() {
@@ -98,6 +102,7 @@ public final class BlockScanner {
 		found.clear();
 		doneSections.clear();
 		hits = List.of();
+		hitsVersion++;
 		rBox = 0;
 		rChunk = 0;
 		rSec = rLocal = 0;
@@ -108,6 +113,7 @@ public final class BlockScanner {
 		chunksTotal = chunksDone = 0;
 		cachedForBox = -1;
 		cachedNc = 0;
+		streamDirBox = -1;
 		status = "已重置扫描进度";
 	}
 
@@ -130,13 +136,12 @@ public final class BlockScanner {
 		if (targets.isEmpty() && !waterloggedMode && waterMode == 0 && lavaMode == 0) {
 			found.clear();
 			hits = List.of();
+			hitsVersion++;
 			status = "没有目标方块(可开启已含水检测)";
-			source = SelectionSource.Kind.NONE;
 			return;
 		}
 
 		SelectionSource.Result sel = SelectionSource.current();
-		source = sel.kind();
 		String detail = LinkFocus.active()
 				? "联动" + LinkFocus.size() + "种 " + LinkFocus.label() + " · " + sel.detail()
 				: sel.detail();
@@ -148,9 +153,9 @@ public final class BlockScanner {
 		// 与「分析选区」联动时：直接读存档 region 文件拿坐标，不再重新扫描
 		if (LinkFocus.active() && RegionFileSearch.tick(client, sel)) {
 			hits = RegionFileSearch.hits(Configs.Generic.MAX_HITS.getIntegerValue());
+			hitsVersion++;
 			status = RegionFileSearch.status(detail);
-			source = sel.kind();
-			complete = true;
+				complete = true;
 			return;
 		}
 
@@ -188,6 +193,7 @@ public final class BlockScanner {
 			chunksDone = 0;
 			chunksTotal = estimateChunks(sel);
 			cachedForBox = -1;
+			streamDirBox = -1;
 		}
 
 		if (complete && incr) {
@@ -203,15 +209,16 @@ public final class BlockScanner {
 		found.clear();
 		doneSections.clear();
 		hits = List.of();
+		hitsVersion++;
 		complete = false;
 		rBox = 0;
 		rChunk = 0;
 		rSec = rLocal = 0;
 		cachedForBox = -1;
+		streamDirBox = -1;
 		chunksTotal = chunksDone = 0;
 		sectionsTotal = sectionsDone = 0;
 		status = msg;
-		source = SelectionSource.Kind.NONE;
 	}
 
 	private static void rebuildTargets() {
@@ -360,9 +367,15 @@ public final class BlockScanner {
 				}
 			}
 
-			// 流式模式：从离玩家最近的一侧开始逐区块推进
-			final int dirX = px < ((minCx + maxCx) * 8.0 + 8.0) ? 1 : -1;
-			final int dirZ = pz < ((minCz + maxCz) * 8.0 + 8.0) ? 1 : -1;
+			// 流式模式：从离玩家最近的一侧开始逐区块推进。
+			// 方向每个盒子只定一次并缓存，玩家移动导致方向翻转时不会让断点 rChunk 对不上。
+			if (streamDirBox != bi) {
+				streamDirBox = bi;
+				streamDirX = px < ((minCx + maxCx) * 8.0 + 8.0) ? 1 : -1;
+				streamDirZ = pz < ((minCz + maxCz) * 8.0 + 8.0) ? 1 : -1;
+			}
+			final int dirX = streamDirX;
+			final int dirZ = streamDirZ;
 
 			final long count = useList ? cachedNc : totalChunks;
 			final long startChunk = (bi == rBox) ? rChunk : 0;
@@ -567,6 +580,7 @@ public final class BlockScanner {
 			rSec = 0;
 			rLocal = 0;
 			cachedForBox = -1;
+			streamDirBox = -1;
 		}
 
 		complete = true;
@@ -585,40 +599,30 @@ public final class BlockScanner {
 		int size = found.size();
 		if (size == 0) {
 			hits = List.of();
+			hitsVersion++;
 			return;
 		}
+		// 按距离平方排序：打包 (float 位模式, 下标) 成 long 用 Arrays.sort，O(n log n)
 		long[] keys = new long[size];
-		double[] dist = new double[size];
+		long[] order = new long[size];
 		int i = 0;
+		double fx = px, fy = py, fz = pz;
 		for (Long k : found.keySet()) {
-			int x = BlockPos.getX(k);
-			int y = BlockPos.getY(k);
-			int z = BlockPos.getZ(k);
-			double dx = x + 0.5 - px;
-			double dy = y + 0.5 - py;
-			double dz = z + 0.5 - pz;
 			keys[i] = k;
-			dist[i] = dx * dx + dy * dy + dz * dz;
+			double dx = BlockPos.getX(k) + 0.5 - fx;
+			double dy = BlockPos.getY(k) + 0.5 - fy;
+			double dz = BlockPos.getZ(k) + 0.5 - fz;
+			long bits = Float.floatToRawIntBits((float) (dx * dx + dy * dy + dz * dz)) & 0xFFFFFFFFL;
+			order[i] = (bits << 32) | i;
 			i++;
 		}
-		for (int a = 1; a < size; a++) {
-			double d = dist[a];
-			long k = keys[a];
-			int b = a - 1;
-			while (b >= 0 && dist[b] > d) {
-				dist[b + 1] = dist[b];
-				keys[b + 1] = keys[b];
-				b--;
-			}
-			dist[b + 1] = d;
-			keys[b + 1] = k;
-		}
+		Arrays.sort(order);
 		int n = Math.min(limit, size);
 		List<Hit> list = new ArrayList<>(n);
 		if (size > limit) {
 			HashMap<Long, Block> next = new HashMap<>(n * 2);
 			for (int j = 0; j < n; j++) {
-				long k = keys[j];
+				long k = keys[(int) order[j]];
 				Block b = found.get(k);
 				next.put(k, b);
 				list.add(new Hit(new BlockPos(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), idOf(b)));
@@ -627,12 +631,13 @@ public final class BlockScanner {
 			found.putAll(next);
 		} else {
 			for (int j = 0; j < n; j++) {
-				long k = keys[j];
+				long k = keys[(int) order[j]];
 				Block b = found.get(k);
 				list.add(new Hit(new BlockPos(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k)), idOf(b)));
 			}
 		}
 		hits = Collections.unmodifiableList(list);
+		hitsVersion++;
 	}
 
 	/**

@@ -236,7 +236,7 @@ public final class RegionFileSearch {
 								if (in == null) {
 									continue;
 								}
-								CompoundTag tag = NbtIo.read(in, NbtAccounter.unlimitedHeap());
+								CompoundTag tag = NbtIo.read(in, NbtAccounter.create(64L * 1024 * 1024));
 								scanChunk(tag, cx, cz, boxes, wanted, maxDist, limit, local);
 							} catch (Exception ignored) {
 								// 区块损坏/格式不认识：跳过这个区块

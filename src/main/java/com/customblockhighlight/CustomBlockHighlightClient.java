@@ -26,6 +26,7 @@ import fi.dy.masa.malilib.event.InitializationHandler;
 public class CustomBlockHighlightClient implements ClientModInitializer {
 	private static final boolean HAS_LITEMATICA = FabricLoader.getInstance().isModLoaded("litematica");
 	private static int idleTicks;
+	private static boolean scanErrorLogged;
 
 	@Override
 	public void onInitializeClient() {
@@ -55,11 +56,19 @@ public class CustomBlockHighlightClient implements ClientModInitializer {
 			RegionFileSearch.cancel();
 			return;
 		}
-		if (!BlockScanner.isScanComplete()) {
-			BlockScanner.scan(client);
-		} else if (++idleTicks >= 40) {
-			idleTicks = 0;
-			BlockScanner.scan(client);
+		try {
+			if (!BlockScanner.isScanComplete()) {
+				BlockScanner.scan(client);
+			} else if (++idleTicks >= 40) {
+				idleTicks = 0;
+				BlockScanner.scan(client);
+			}
+		} catch (Throwable t) {
+			// 扫描异常不应crash游戏：跳过本 tick
+			if (!scanErrorLogged) {
+				scanErrorLogged = true;
+				System.err.println("[customblockhighlight] scan error: " + t);
+			}
 		}
 	}
 }
