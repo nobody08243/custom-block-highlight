@@ -16,7 +16,7 @@ public class GuiConfigs extends GuiConfigsBase {
 		super.initGui();
 		int x = 10;
 		int y = 14;
-		ButtonGeneric picker = new ButtonGeneric(x, y, 180, 20, "目标方块 · 颜色 · 删除");
+		ButtonGeneric picker = new ButtonGeneric(x, y, 180, 20, Lang.t("customblockhighlight.gui.picker.button"));
 		this.addButton(picker, (btn, mouseButton) -> {
 			Minecraft client = Minecraft.getInstance();
 			client.setScreen(new BlockPickerScreen(client.screen));

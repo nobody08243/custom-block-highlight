@@ -43,10 +43,10 @@ public class InitHandler implements IInitializationHandler {
 				Configs.saveToFile();
 				BlockScanner.resetProgress();
 				if (client.player != null) {
-					client.player.displayClientMessage(Component.literal("已添加目标: " + id), true);
+					client.player.displayClientMessage(Component.literal(Lang.t("customblockhighlight.msg.added", id)), true);
 				}
 			} else if (client.player != null) {
-				client.player.displayClientMessage(Component.literal("已在目标列表中: " + id), true);
+				client.player.displayClientMessage(Component.literal(Lang.t("customblockhighlight.msg.already", id)), true);
 			}
 			return true;
 		});

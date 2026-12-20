@@ -52,7 +52,7 @@ public class BlockPickerScreen extends Screen {
 	private int listScroll;
 
 	public BlockPickerScreen(Screen parent) {
-		super(Component.literal("目标方块"));
+		super(Lang.c("customblockhighlight.gui.picker.title"));
 		this.parent = parent;
 	}
 
@@ -81,49 +81,49 @@ public class BlockPickerScreen extends Screen {
 		int y2 = 28;
 
 		addRenderableWidget(Button.builder(
-				Component.literal(Configs.Generic.SCAN_WATERLOGGED.getBooleanValue() ? "已含水:开" : "已含水:关"),
+				Configs.Generic.SCAN_WATERLOGGED.getBooleanValue() ? Lang.c("customblockhighlight.gui.picker.waterlogged_on") : Lang.c("customblockhighlight.gui.picker.waterlogged_off"),
 				b -> {
 					boolean next = !Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
 					Configs.Generic.SCAN_WATERLOGGED.setBooleanValue(next);
 					Configs.saveToFile();
 					BlockScanner.resetProgress();
-					b.setMessage(Component.literal(next ? "已含水:开" : "已含水:关"));
+					b.setMessage(next ? Lang.c("customblockhighlight.gui.picker.waterlogged_on") : Lang.c("customblockhighlight.gui.picker.waterlogged_off"));
 				}).bounds(PAD, y1, 72, 18).build());
 
-		addRenderableWidget(Button.builder(Component.literal("添加防爆"), b -> addAllBlastProof())
+		addRenderableWidget(Button.builder(Lang.c("customblockhighlight.gui.picker.blast_proof"), b -> addAllBlastProof())
 				.bounds(PAD + 76, y1, 64, 18).build());
 
-		addRenderableWidget(Button.builder(Component.literal("清空目标"), b -> {
+		addRenderableWidget(Button.builder(Lang.c("customblockhighlight.gui.picker.clear"), b -> {
 			Targets.clear();
 			Configs.saveToFile();
 			BlockScanner.resetProgress();
 		}).bounds(PAD + 144, y1, 64, 18).build());
 
 		addRenderableWidget(Button.builder(
-				Component.literal(Configs.Generic.SHOW_HUD.getBooleanValue() ? "HUD:开" : "HUD:关"),
+				Configs.Generic.SHOW_HUD.getBooleanValue() ? Lang.c("customblockhighlight.gui.picker.hud_on") : Lang.c("customblockhighlight.gui.picker.hud_off"),
 				b -> {
 					boolean next = !Configs.Generic.SHOW_HUD.getBooleanValue();
 					Configs.Generic.SHOW_HUD.setBooleanValue(next);
 					Configs.saveToFile();
-					b.setMessage(Component.literal(next ? "HUD:开" : "HUD:关"));
+					b.setMessage(next ? Lang.c("customblockhighlight.gui.picker.hud_on") : Lang.c("customblockhighlight.gui.picker.hud_off"));
 				}).bounds(PAD + 212, y1, 56, 18).build());
 
-		addRenderableWidget(Button.builder(Component.literal("完成"), b -> onClose())
+		addRenderableWidget(Button.builder(Lang.c("customblockhighlight.gui.picker.done"), b -> onClose())
 				.bounds(this.width - PAD - 52, y1, 52, 18).build());
 
 		int searchW = Math.min(220, selectedPanelX - gridLeft - 8);
-		searchBox = new EditBox(this.font, gridLeft, y2, searchW, 18, Component.literal("搜索"));
+		searchBox = new EditBox(this.font, gridLeft, y2, searchW, 18, Lang.c("customblockhighlight.gui.picker.search"));
 		searchBox.setMaxLength(128);
 		searchBox.setResponder(this::onSearch);
-		searchBox.setHint(Component.literal("搜索名称 / ID…"));
+		searchBox.setHint(Lang.c("customblockhighlight.gui.picker.search"));
 		addRenderableWidget(searchBox);
 
-		idInput = new EditBox(this.font, selectedPanelX, y2, RIGHT_W - 58, 18, Component.literal("方块ID"));
+		idInput = new EditBox(this.font, selectedPanelX, y2, RIGHT_W - 58, 18, Lang.c("customblockhighlight.gui.picker.id_hint"));
 		idInput.setMaxLength(128);
-		idInput.setHint(Component.literal("minecraft:iron_ore"));
+		idInput.setHint(Lang.c("customblockhighlight.gui.picker.id_hint"));
 		addRenderableWidget(idInput);
 
-		addRenderableWidget(Button.builder(Component.literal("添加"), b -> addFromIdBox())
+		addRenderableWidget(Button.builder(Lang.c("customblockhighlight.gui.picker.add"), b -> addFromIdBox())
 				.bounds(selectedPanelX + RIGHT_W - 54, y2, 54, 18).build());
 	}
 
@@ -260,8 +260,8 @@ public class BlockPickerScreen extends Screen {
 
 		// Right panel
 		graphics.fill(selectedPanelX - 5, 50, this.width - 4, this.height - 6, 0xE0101018);
-		graphics.drawString(this.font, "已选 " + selected.size(), selectedPanelX, 56, 0xFFE8C060, false);
-		graphics.drawString(this.font, "色块改色 · 删除", selectedPanelX + 64, 56, 0xFF666666, false);
+		graphics.drawString(this.font, Lang.t("customblockhighlight.gui.picker.selected", selected.size()), selectedPanelX, 56, 0xFFE8C060, false);
+		graphics.drawString(this.font, Lang.t("customblockhighlight.gui.picker.selected_hint"), selectedPanelX + 64, 56, 0xFF666666, false);
 
 		List<Targets.Entry> entries = Targets.all();
 		int maxListRows = Math.max(1, (this.height - listTop - 12) / ROW_H);
@@ -292,7 +292,7 @@ public class BlockPickerScreen extends Screen {
 
 			boolean delHover = mouseX >= delBtnX && mouseX < delBtnX + delBtnW && mouseY >= sy && mouseY < sy + 16;
 			graphics.fill(delBtnX, sy, delBtnX + delBtnW, sy + 16, delHover ? 0xFFB33A3A : 0xFF4A2020);
-			graphics.drawCenteredString(this.font, "删除", delBtnX + delBtnW / 2, sy + 4, 0xFFFFFF);
+			graphics.drawCenteredString(this.font, Lang.t("customblockhighlight.gui.picker.delete"), delBtnX + delBtnW / 2, sy + 4, 0xFFFFFF);
 
 			if (mouseX >= colorBoxX && mouseX < colorBoxX + 14 && mouseY >= sy && mouseY < sy + 14) {
 				tipColor = e.id();
@@ -307,11 +307,11 @@ public class BlockPickerScreen extends Screen {
 			showTip(graphics, mouseX, mouseY,
 					BlockCompat.displayName(hovered),
 					id.toString(),
-					selected.containsKey(id) ? "点击移除" : "点击添加");
+					Lang.t(selected.containsKey(id) ? "customblockhighlight.gui.picker.tip_remove" : "customblockhighlight.gui.picker.tip_add"));
 		} else if (tipColor != null) {
-			showTip(graphics, mouseX, mouseY, "点击切换颜色", tipColor.toString());
+			showTip(graphics, mouseX, mouseY, Lang.t("customblockhighlight.gui.picker.tip_recolor"), tipColor.toString());
 		} else if (tipDelete != null) {
-			showTip(graphics, mouseX, mouseY, "删除 " + tipDelete);
+			showTip(graphics, mouseX, mouseY, Lang.t("customblockhighlight.gui.picker.tip_delete", tipDelete));
 		}
 	}
 

@@ -41,15 +41,15 @@ public final class SelectionSource {
 		if (mode != ScanMode.PLAYER) {
 			LitematicaRead lita = readLitematica();
 			if (!lita.boxes().isEmpty()) {
-				return new Result(Kind.LITEMATICA, lita.boxes(), "投影选区 " + lita.boxes().size() + " 个区域");
+				return new Result(Kind.LITEMATICA, lita.boxes(), Lang.t("customblockhighlight.sel.litematica", lita.boxes().size()));
 			}
 			if (lita.selectionExists()) {
 				// 有选区时只扫选区：角点没设全就不扫，不回退到玩家周围
-				return new Result(Kind.NONE, List.of(), "投影选区无效(" + lita.error() + ")");
+				return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.sel.invalid", lita.error()));
 			}
 			if (mode == ScanMode.SELECTION) {
-				String err = lastLitematicaError.isEmpty() ? "投影未就绪" : lastLitematicaError;
-				return new Result(Kind.NONE, List.of(), "没有投影选区(" + err + ")");
+				String err = lastLitematicaError.isEmpty() ? Lang.t("customblockhighlight.sel.not_ready") : lastLitematicaError;
+				return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.sel.no_selection", err));
 			}
 		}
 		Minecraft client = Minecraft.getInstance();
@@ -63,9 +63,9 @@ public final class SelectionSource {
 					new BlockPos(center.getX() - radius, minY, center.getZ() - radius),
 					new BlockPos(center.getX() + radius, maxY, center.getZ() + radius)
 			);
-			return new Result(Kind.PLAYER, List.of(box), "玩家周围 r=" + radius);
+			return new Result(Kind.PLAYER, List.of(box), Lang.t("customblockhighlight.sel.player", radius));
 		}
-		return new Result(Kind.NONE, List.of(), "未进入世界");
+		return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.status.no_world"));
 	}
 
 	private record LitematicaRead(boolean selectionExists, List<Box> boxes, String error) {
@@ -91,7 +91,7 @@ public final class SelectionSource {
 				}
 			}
 			if (selection == null) {
-				return fail(false, "无当前选区(请在投影里创建选区并设两个角点)");
+				return fail(false, Lang.t("customblockhighlight.sel.no_current"));
 			}
 
 			List<Box> out = new ArrayList<>();
@@ -111,12 +111,12 @@ public final class SelectionSource {
 				}
 			}
 			if (out.isEmpty()) {
-				return fail(true, "选区存在但角点未设全(需左键+右键两个角)");
+				return fail(true, Lang.t("customblockhighlight.sel.incomplete"));
 			}
 			lastLoggedError = "";
 			return new LitematicaRead(true, out, "");
 		} catch (ClassNotFoundException e) {
-			return fail(false, "未安装投影(Litematica)");
+			return fail(false, Lang.t("customblockhighlight.sel.not_installed"));
 		} catch (Throwable e) {
 			return fail(false, e.getClass().getSimpleName() + ": " + e.getMessage());
 		}

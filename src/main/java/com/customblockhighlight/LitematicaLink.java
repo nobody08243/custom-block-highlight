@@ -79,11 +79,11 @@ public final class LitematicaLink {
 							String name = LinkFocus.label();
 							String msg;
 							if (on) {
-								msg = "透视联动(共" + LinkFocus.size() + "种): " + name;
+								msg = Lang.t("customblockhighlight.msg.link_added", LinkFocus.size(), name);
 							} else if (LinkFocus.active()) {
-								msg = "已取消联动(剩" + LinkFocus.size() + "种): " + name;
+								msg = Lang.t("customblockhighlight.msg.link_removed", LinkFocus.size(), name);
 							} else {
-								msg = "已取消透视联动";
+								msg = Lang.t("customblockhighlight.msg.link_cleared");
 							}
 							// 画在投影界面最上层：用 MaLiLib 自己的 GUI 消息（GuiBase.render 最后一步绘制）
 							gui.addMessage(MessageType.INFO, msg);

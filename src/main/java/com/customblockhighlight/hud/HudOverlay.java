@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import com.customblockhighlight.BlockScanner;
 import com.customblockhighlight.Configs;
 import com.customblockhighlight.HudNameMode;
+import com.customblockhighlight.Lang;
 import com.customblockhighlight.compat.BlockCompat;
 
 /**
@@ -44,7 +45,7 @@ public final class HudOverlay {
 		if (status.length() > 72) {
 			status = status.substring(0, 71) + "…";
 		}
-		String head = "透视 " + hits.size() + " | " + status;
+		String head = Lang.t("customblockhighlight.hud.head", hits.size(), status);
 
 		int maxW = client.font.width(head);
 		for (int i = 0; i < shown; i++) {

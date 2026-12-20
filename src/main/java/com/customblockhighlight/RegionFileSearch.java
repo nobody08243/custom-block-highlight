@@ -108,13 +108,12 @@ public final class RegionFileSearch {
 	public static String status(String detail) {
 		String err = error;
 		if (!err.isEmpty()) {
-			return detail + " · 读档失败: " + err;
+			return detail + " · " + Lang.t("customblockhighlight.rfs.fail", err);
 		}
 		if (done) {
-			return detail + " · 读档完成 命中" + snap.list().size();
+			return detail + " · " + Lang.t("customblockhighlight.rfs.done", snap.list().size());
 		}
-		return detail + " · 读档 " + regionsDone + "/" + regionsTotal + " 区域 · 区块" + chunksRead
-				+ " · 命中" + snap.list().size();
+		return detail + " · " + Lang.t("customblockhighlight.rfs.progress", regionsDone, regionsTotal, chunksRead, snap.list().size());
 	}
 
 	/** 最近的 limit 个命中（按离玩家距离升序）。只在结果变化/玩家移动 2 格时重排一次。 */
@@ -250,7 +249,7 @@ public final class RegionFileSearch {
 						}
 					} catch (Exception e) {
 						if (error.isEmpty()) {
-							error = "无法读取 " + file.getFileName();
+							error = Lang.t("customblockhighlight.rfs.unreadable", file.getFileName());
 						}
 					}
 				}

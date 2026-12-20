@@ -51,7 +51,7 @@ public final class BlockScanner {
 	private static int lastLinkHitsRevision = -1;
 	private static final HashMap<Long, Block> found = new HashMap<>();
 	private static final HashSet<Long> doneSections = new HashSet<>();
-	private static String status = "未扫描";
+	private static String status = "";
 	private static String lastSelKey = "";
 	private static String lastTgtKey = "";
 	private static int rBox;
@@ -115,7 +115,7 @@ public final class BlockScanner {
 		cachedForBox = -1;
 		cachedNc = 0;
 		streamDirBox = -1;
-		status = "已重置扫描进度";
+		status = Lang.t("customblockhighlight.status.reset");
 	}
 
 	public static void scan(Minecraft client) {
@@ -124,7 +124,7 @@ public final class BlockScanner {
 			return;
 		}
 		if (client.level == null || client.player == null) {
-			clear("未进入世界");
+			clear(Lang.t("customblockhighlight.status.no_world"));
 			return;
 		}
 
@@ -142,13 +142,13 @@ public final class BlockScanner {
 			found.clear();
 			hits = List.of();
 			hitsVersion++;
-			status = "没有目标方块(可开启已含水检测)";
+			status = Lang.t("customblockhighlight.status.no_targets");
 			return;
 		}
 
 		SelectionSource.Result sel = SelectionSource.current();
 		String detail = LinkFocus.active()
-				? "联动" + LinkFocus.size() + "种 " + LinkFocus.label() + " · " + sel.detail()
+				? Lang.t("customblockhighlight.status.link_prefix", LinkFocus.size(), LinkFocus.label()) + " · " + sel.detail()
 				: sel.detail();
 		if (sel.kind() == SelectionSource.Kind.NONE || sel.boxes().isEmpty()) {
 			clear(detail);
@@ -207,7 +207,7 @@ public final class BlockScanner {
 
 		if (complete && incr) {
 			publish();
-			status = detail + " · 完成 " + hits.size();
+			status = Lang.t("customblockhighlight.status.done", detail, hits.size());
 			return;
 		}
 
@@ -265,7 +265,7 @@ public final class BlockScanner {
 	private static String scanStatus(String detail, int skipped) {
 		int pct = (int) Math.min(99L, (long) sectionsDone * 100L / Math.max(1, sectionsTotal));
 		long remaining = Math.max(0L, chunksTotal - chunksDone);
-		return detail + " · 扫" + pct + "% · 未扫区块" + remaining + " · 命中" + hits.size() + " · 跳过" + skipped;
+		return Lang.t("customblockhighlight.status.scanning", detail, pct, remaining, hits.size(), skipped);
 	}
 
 	private static int liquidMode(fi.dy.masa.malilib.config.options.ConfigOptionList option) {
@@ -578,7 +578,7 @@ public final class BlockScanner {
 						rLocal = 0;
 						chunksDone++;
 						publish();
-						status = detail + " · 近距已满 " + hits.size() + " · 继续扫更远…";
+						status = Lang.t("customblockhighlight.status.near_full", detail, hits.size());
 						return;
 					}
 				}
@@ -594,7 +594,7 @@ public final class BlockScanner {
 
 		complete = true;
 		publish();
-		status = detail + " · 完成 " + hits.size();
+		status = Lang.t("customblockhighlight.status.done", detail, hits.size());
 	}
 
 	private static void markDone(boolean incr, long sKey) {
@@ -668,7 +668,7 @@ public final class BlockScanner {
 	/** 模组关闭时调用：取消后台读档并清空所有缓存，不做任何扫描/文件读取。 */
 	public static void shutdown() {
 		RegionFileSearch.cancel();
-		if (hits.isEmpty() && found.isEmpty() && doneSections.isEmpty() && !complete && "已关闭".equals(status)) {
+		if (hits.isEmpty() && found.isEmpty() && doneSections.isEmpty() && !complete && Lang.t("customblockhighlight.status.disabled").equals(status)) {
 			return;
 		}
 		found.clear();
@@ -683,7 +683,7 @@ public final class BlockScanner {
 		streamDirBox = -1;
 		chunksTotal = chunksDone = 0;
 		sectionsTotal = sectionsDone = 0;
-		status = "已关闭";
+		status = Lang.t("customblockhighlight.status.disabled");
 	}
 
 	/**
