@@ -17,12 +17,12 @@ Minecraft **1.21 – 26.4.1** 的 Fabric 客户端模组（多版本构建）：
 
 **每个版本都需要：** Fabric Loader（≥ 0.18.0）、**Fabric API**、**MaLiLib**（版本见表格）、**Mod Menu（模组菜单）**。  
 **可选：** **Litematica（投影）**（版本见表格）——只有读取投影选区和「分析选区」联动才需要。  
-全部构建也汇总在 [v2.5.9 全版本发布页](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9)。
+全部 11 个构建也汇总在 [v2.5.9 全版本发布页](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9)（一页看全）；Releases 页面另有 9 个按版本划分的发布页（共 10 个发布，全部在第一页显示）。
 
 | Minecraft 版本 | 需要的 MaLiLib | Fabric API（验证版本） | Litematica（可选） | Java | 下载 |
 |---|---|---|---|---|---|
 | 1.21 – 1.21.1 | 0.21.10 | 0.102.0+1.21 | 0.19.61 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21/custom-block-highlight-2.5.9-mc1.21.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21) |
-| 1.21.2 – 1.21.3 | 0.22.8 | 0.114.1+1.21.3 | 0.20.9 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.3/custom-block-highlight-2.5.9-mc1.21.3.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.3) |
+| 1.21.2 – 1.21.3 | 0.22.8 | 0.114.1+1.21.3 | 0.20.9 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21-1.21.3/custom-block-highlight-2.5.9-mc1.21.3.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21-1.21.3) |
 | 1.21.4 | 0.23.5 | 0.119.4+1.21.4 | 0.21.7 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.4.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.4/custom-block-highlight-2.5.9-mc1.21.4.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.4) |
 | 1.21.5 | 0.24.3 | 0.128.2+1.21.5 | 0.22.5 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.5.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.5/custom-block-highlight-2.5.9-mc1.21.5.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.5) |
 | 1.21.6 – 1.21.8 | 0.25.7 | 0.136.1+1.21.8 | 0.23.7 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.8.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.8/custom-block-highlight-2.5.9-mc1.21.8.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.8) |
@@ -30,7 +30,7 @@ Minecraft **1.21 – 26.4.1** 的 Fabric 客户端模组（多版本构建）：
 | 1.21.11 | 0.27.20 | 0.141.7+1.21.11 | 0.26.16 | 21+ | [**custom-block-highlight-2.5.9-mc1.21.11.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc1.21.11/custom-block-highlight-2.5.9-mc1.21.11.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.11) |
 | 26.1 – 26.1.2 | 0.28.13 | 0.155.5+26.1.2 | 0.27.15 | 25+ | [**custom-block-highlight-2.5.9-mc26.1.2.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.1.2/custom-block-highlight-2.5.9-mc26.1.2.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.1.2) |
 | 26.2 | 0.29.7 | 0.161.2+26.2 | 0.28.9 | 25+ | [**custom-block-highlight-2.5.9-mc26.2.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.2/custom-block-highlight-2.5.9-mc26.2.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.2) |
-| 26.3 | 0.30.3 | 0.170.0+26.3 | 0.29.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.3/custom-block-highlight-2.5.9-mc26.3.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.3) |
+| 26.3 | 0.30.3 | 0.170.0+26.3 | 0.29.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.3.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.2-26.3/custom-block-highlight-2.5.9-mc26.3.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.2-26.3) |
 | 26.4 – 26.4.1 (latest) | 0.31.1 | 0.170.0+26.4.1 | 0.30.2 | 25+ | [**custom-block-highlight-2.5.9-mc26.4.1.jar**](https://github.com/nobody08243/custom-block-highlight/releases/download/v2.5.9-mc26.4.1/custom-block-highlight-2.5.9-mc26.4.1.jar) · [更新说明](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.4.1) |
 
 > **26.4.2 还不存在**：截至 2026-12-20，26.4 系列最新版本是 **26.4.1**（Mojang 版本清单里没有 26.4.2）。26.4 / 26.4.1 请用 `mc26.4.1` 构建。
