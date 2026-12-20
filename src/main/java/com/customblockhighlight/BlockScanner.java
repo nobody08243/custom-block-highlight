@@ -168,25 +168,36 @@ public final class BlockScanner {
 			return;
 		}
 
-		boolean incr = Configs.Generic.INCREMENTAL_SCAN.getBooleanValue()
-				&& sel.kind() != SelectionSource.Kind.PLAYER;
+		boolean playerMode = sel.kind() == SelectionSource.Kind.PLAYER;
+		// 玩家周围模式也使用区块节缓存：走动触发重新居心时只扫新露出来的边缘区块节
+		boolean incr = Configs.Generic.INCREMENTAL_SCAN.getBooleanValue() || playerMode;
 
-		if (sel.kind() == SelectionSource.Kind.PLAYER) {
+		if (playerMode) {
 			BlockPos c = client.player.blockPosition();
 			if (!hasCenter || c.distManhattan(lastCenter) >= PLAYER_RECENTER) {
+				boolean first = !hasCenter;
 				lastCenter = c;
 				hasCenter = true;
-				found.clear();
-				doneSections.clear();
+				if (first) {
+					found.clear();
+					doneSections.clear();
+				} else {
+					pruneFoundToBoxes(sel);
+				}
 				rBox = 0;
 				rChunk = 0;
 				rSec = rLocal = 0;
 				complete = false;
 				cachedForBox = -1;
+				sectionsDone = 0;
+				sectionsTotal = estimateSections(sel);
+				chunksDone = 0;
+				chunksTotal = estimateChunks(sel);
 			}
 		}
 
-		String sk = keyOf(sel);
+		// 玩家周围模式的选区盒子随玩家移动而变，缓存不因盒子变化而清空（由 recenter 增量处理）
+		String sk = playerMode ? "player|" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue() : keyOf(sel);
 		String tk = tv + "|" + lv + "|wl=" + waterloggedMode + "|w=" + waterMode + "|l=" + lavaMode;
 		if (!sk.equals(lastSelKey) || !tk.equals(lastTgtKey)) {
 			lastSelKey = sk;
@@ -228,6 +239,30 @@ public final class BlockScanner {
 		chunksTotal = chunksDone = 0;
 		sectionsTotal = sectionsDone = 0;
 		status = msg;
+	}
+
+	/** 玩家移动后重新居心：丢弃已经不在新框内的旧命中（框内的保留，不用重扫）。 */
+	private static void pruneFoundToBoxes(SelectionSource.Result sel) {
+		if (found.isEmpty()) {
+			return;
+		}
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+		for (SelectionSource.Box b : sel.boxes()) {
+			minX = Math.min(minX, b.min().getX());
+			minY = Math.min(minY, b.min().getY());
+			minZ = Math.min(minZ, b.min().getZ());
+			maxX = Math.max(maxX, b.max().getX());
+			maxY = Math.max(maxY, b.max().getY());
+			maxZ = Math.max(maxZ, b.max().getZ());
+		}
+		final int fx0 = minX, fy0 = minY, fz0 = minZ, fx1 = maxX, fy1 = maxY, fz1 = maxZ;
+		found.keySet().removeIf(k -> {
+			int x = BlockPos.getX(k);
+			int y = BlockPos.getY(k);
+			int z = BlockPos.getZ(k);
+			return x < fx0 || x > fx1 || y < fy0 || y > fy1 || z < fz0 || z > fz1;
+		});
 	}
 
 	private static void rebuildTargets() {
@@ -294,6 +329,7 @@ public final class BlockScanner {
 		final double cullSq = useDist ? (maxDist + SECTION_R) * (maxDist + SECTION_R) : 0.0;
 		final boolean wlMode = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
 		final boolean hasTargets = !targets.isEmpty();
+		final boolean anyLiquid = waterMode != 0 || lavaMode != 0;
 		final int speed = Configs.Generic.SCAN_SPEED.getIntegerValue();
 		final long deadline = System.nanoTime() + deadlineNs(speed);
 
@@ -435,6 +471,18 @@ public final class BlockScanner {
 					chunksDone++;
 					continue;
 				}
+				// 整个区块都在最大显示距离之外（留 8√2 余量）→ 直接跳过，不进区块节循环
+				if (useDist) {
+					double qx = Math.max(0.0, Math.max(x0 - px, px - (x1 + 1)));
+					double qz = Math.max(0.0, Math.max(z0 - pz, pz - (z1 + 1)));
+					if (qx * qx + qz * qz > cullSq) {
+						chunksDone++;
+						if (incr) {
+							// 不标记区块节完成：玩家走近后还需要重新扫这里（只在玩家模式下会走到这条分支）
+						}
+						continue;
+					}
+				}
 
 				int sec0 = (ci == startChunk) ? boxStartSec : 0;
 				for (int si = sec0; si < sections.length; si++) {
@@ -452,9 +500,27 @@ public final class BlockScanner {
 					if (incr && doneSections.contains(sKey)) {
 						continue;
 					}
+					// 只有完整落在扫描框内的区块节才能写进缓存：边缘区块节在玩家移动/框变化后
+					// 可能包含更多方块，不能标记为“已扫完”。
+					boolean fullInside = baseX >= minX && baseX + 15 <= maxX
+							&& baseZ >= minZ && baseZ + 15 <= maxZ
+							&& secMinY >= minY && secMaxY <= maxY;
+
+					// 先做便宜的区块节距离剔除，再做调色板 maybeHas
+					if (useDist) {
+						double scx = baseX + 8.0 - px;
+						double scy = secMinY + 8.0 - py;
+						double scz = baseZ + 8.0 - pz;
+						if (scx * scx + scy * scy + scz * scz > cullSq) {
+							markDone(incr && fullInside, sKey);
+							skipped++;
+							sectionsDone++;
+							continue;
+						}
+					}
 
 					if (section == null || section.hasOnlyAir()) {
-						markDone(incr, sKey);
+						markDone(incr && fullInside, sKey);
 						skipped++;
 						sectionsDone++;
 						continue;
@@ -464,27 +530,15 @@ public final class BlockScanner {
 					try {
 						hasT = section.maybeHas(st -> (hasTargets && targets.contains(st.getBlock()))
 								|| (wlMode && BlockCompat.isWaterlogged(st))
-								|| matchesLiquid(st, waterMode, lavaMode));
+								|| (anyLiquid && matchesLiquid(st, waterMode, lavaMode)));
 					} catch (Throwable ex) {
 						hasT = true;
 					}
 					if (!hasT) {
-						markDone(incr, sKey);
+						markDone(incr && fullInside, sKey);
 						skipped++;
 						sectionsDone++;
 						continue;
-					}
-
-					if (useDist) {
-						double scx = baseX + 8.0 - px;
-						double scy = secMinY + 8.0 - py;
-						double scz = baseZ + 8.0 - pz;
-						if (scx * scx + scy * scy + scz * scz > cullSq) {
-							markDone(incr, sKey);
-							skipped++;
-							sectionsDone++;
-							continue;
-						}
 					}
 
 					if (checked >= maxCheck || System.nanoTime() >= deadline) {
@@ -552,7 +606,7 @@ public final class BlockScanner {
 								if (!match && wlMode && BlockCompat.isWaterlogged(state)) {
 									match = true;
 								}
-								if (!match && matchesLiquid(state, waterMode, lavaMode)) {
+								if (!match && anyLiquid && matchesLiquid(state, waterMode, lavaMode)) {
 									match = true;
 								}
 								if (match) {
@@ -564,7 +618,7 @@ public final class BlockScanner {
 						wxFrom = x0;
 					}
 
-					markDone(incr, sKey);
+					markDone(incr && fullInside, sKey);
 					sectionsDone++;
 
 					if (found.size() > limit * 3) {
@@ -716,9 +770,11 @@ public final class BlockScanner {
 			}
 			BlockState st = level.getBlockState(p);
 			Block b = st.getBlock();
-			boolean ok = link
+			boolean matched = link
 					? linkBlocks.contains(b)
 					: targets.contains(b) || (wl && BlockCompat.isWaterlogged(st)) || matchesLiquid(st, wMode, lMode);
+			// 还必须仍是同一种方块：例如水源被台阶/石板填成含水方块后，旧的“水”命中应移除而不是继续显示原 ID
+			boolean ok = matched && (link || BlockCompat.keyOf(b).equals(h.blockId()));
 			if (ok) {
 				if (kept != null) {
 					kept.add(h);

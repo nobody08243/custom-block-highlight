@@ -1,9 +1,12 @@
 package com.customblockhighlight.hud;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 
@@ -16,13 +19,18 @@ import com.customblockhighlight.compat.BlockCompat;
 /**
  * 右下角 HUD：第一行「透视 数量 | 扫描状态」，下面最多 8 行 方块名称 x,y,z。
  * hudNameMode 配置决定方块显示为 ID（minecraft:xxx）还是本地化名称（如 草方块）。
+ * 面板宽度有上限（不超过屏幕宽度的 42%，最多 260 像素），文字过长时截断加省略号，
+ * 坐标保持可见（先截断名称），不会因为长名字/长状态把下方屏幕铺满。
  *
- * 【移植边界】只用到 GuiGraphics.fill / drawString(Font, String, x, y, color, shadow) 和 Font.width/lineHeight，
+ * 【移植边界】只用到 GuiGraphics.fill / drawString(Font, String, x, y, color, shadow) 和 Font.width/lineHeight/plainSubstrByWidth，
  * 这些接口在 1.20~1.21.x 基本稳定；如果新版本改了文本绘制签名，只改这里。
  */
 public final class HudOverlay {
 	private static final int MAX_LINES = 8;
 	private static final int PAD = 4;
+	private static final int MIN_PANEL_W = 110;
+	private static final int MAX_PANEL_W = 260;
+	private static final float MAX_SCREEN_FRACTION = 0.42f;
 	private static final Map<Identifier, String> NAME_CACHE = new HashMap<>();
 
 	private HudOverlay() {
@@ -35,50 +43,70 @@ public final class HudOverlay {
 				|| !Configs.Generic.SHOW_HUD.getBooleanValue()) {
 			return;
 		}
+		Font font = client.font;
+		int guiW = client.getWindow().getGuiScaledWidth();
+		int capW = Math.max(MIN_PANEL_W, Math.min(MAX_PANEL_W, (int) (guiW * MAX_SCREEN_FRACTION)));
 
-		var hits = BlockScanner.hits();
+		List<BlockScanner.Hit> hits = BlockScanner.hits();
 		int shown = Math.min(hits.size(), MAX_LINES);
-		int lh = client.font.lineHeight + 1;
-		int lines = 1 + shown + (hits.size() > shown ? 1 : 0);
-
-		String status = BlockScanner.status();
-		if (status.length() > 72) {
-			status = status.substring(0, 71) + "…";
-		}
-		String head = Lang.t("customblockhighlight.hud.head", hits.size(), status);
-
-		int maxW = client.font.width(head);
+		List<String> texts = new ArrayList<>(MAX_LINES + 2);
+		texts.add(clip(font, Lang.t("customblockhighlight.hud.head", hits.size(), BlockScanner.status()), capW));
 		for (int i = 0; i < shown; i++) {
-			maxW = Math.max(maxW, client.font.width(formatLine(hits.get(i))));
+			texts.add(clipLine(font, hits.get(i), capW));
 		}
 		if (hits.size() > shown) {
-			maxW = Math.max(maxW, client.font.width("…+" + (hits.size() - shown)));
+			texts.add("…+" + (hits.size() - shown));
 		}
 
+		int maxW = 0;
+		for (String t : texts) {
+			maxW = Math.max(maxW, font.width(t));
+		}
+		maxW = Math.min(maxW, capW);
+
+		int lh = font.lineHeight + 1;
 		int boxW = maxW + PAD * 2;
-		int boxH = lines * lh + PAD * 2 - 1;
-		int x1 = client.getWindow().getGuiScaledWidth() - 3 - boxW;
-		int y1 = client.getWindow().getGuiScaledHeight() - 3 - boxH;
-		int x2 = client.getWindow().getGuiScaledWidth() - 3;
+		int boxH = texts.size() * lh + PAD * 2 - 1;
+		int x2 = guiW - 3;
 		int y2 = client.getWindow().getGuiScaledHeight() - 3;
+		int x1 = x2 - boxW;
+		int y1 = y2 - boxH;
 
 		graphics.fill(x1, y1, x2, y2, 0xB0000000);
 
 		int y = y1 + PAD;
 		int textX = x1 + PAD;
-		graphics.drawString(client.font, head, textX, y, 0xFF7FDBFF, true);
-		y += lh;
-		for (int i = 0; i < shown; i++) {
-			graphics.drawString(client.font, formatLine(hits.get(i)), textX, y, 0xFFFFFFFF, true);
+		for (int i = 0; i < texts.size(); i++) {
+			int color = i == 0 ? 0xFF7FDBFF : (i == texts.size() - 1 && hits.size() > shown ? 0xFFAAAAAA : 0xFFFFFFFF);
+			graphics.drawString(font, texts.get(i), textX, y, color, true);
 			y += lh;
-		}
-		if (hits.size() > shown) {
-			graphics.drawString(client.font, "…+" + (hits.size() - shown), textX, y, 0xFFAAAAAA, true);
 		}
 	}
 
-	private static String formatLine(BlockScanner.Hit hit) {
-		return label(hit.blockId()) + "  " + hit.pos().getX() + "," + hit.pos().getY() + "," + hit.pos().getZ();
+	/** 一行方块：名称过长时只截名称，坐标始终保留。 */
+	private static String clipLine(Font font, BlockScanner.Hit hit, int maxW) {
+		String coords = hit.pos().getX() + "," + hit.pos().getY() + "," + hit.pos().getZ();
+		String name = label(hit.blockId());
+		int gap = 6;
+		int coordsW = font.width(coords);
+		int nameMax = maxW - coordsW - gap;
+		if (nameMax < 24) {
+			return clip(font, name + "  " + coords, maxW);
+		}
+		if (font.width(name) > nameMax) {
+			name = clip(font, name, nameMax);
+		}
+		String line = name + "  " + coords;
+		return font.width(line) > maxW ? clip(font, line, maxW) : line;
+	}
+
+	private static String clip(Font font, String s, int maxW) {
+		if (font.width(s) <= maxW) {
+			return s;
+		}
+		String ellipsis = "…";
+		int room = Math.max(0, maxW - font.width(ellipsis));
+		return font.plainSubstrByWidth(s, room) + ellipsis;
 	}
 
 	private static String label(Identifier id) {
