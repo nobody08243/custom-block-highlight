@@ -35,6 +35,15 @@ public final class LitematicaLink {
 	}
 
 	public static void poll(Minecraft client) {
+		// 联动状态维护（每 tick）：目标列表删除同步 + 投影选区变化（重新选区）自动清理
+		if (LinkFocus.active()) {
+			LinkFocus.syncWithTargets();
+			if (LinkFocus.bindSelection(SelectionSource.litematicaSelectionKey())) {
+				if (client.player != null) {
+					client.player.displayClientMessage(Component.literal(Lang.t("customblockhighlight.msg.link_selection_changed")), true);
+				}
+			}
+		}
 		Screen screen = client.screen;
 		if (!(screen instanceof GuiMaterialList gui)) {
 			prevDown = false;

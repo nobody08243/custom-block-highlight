@@ -68,6 +68,21 @@ public final class SelectionSource {
 		return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.status.no_world"));
 	}
 
+	/** 当前 Litematica 选区盒子的指纹（无选区返回空串），用于检测“重新选区”。 */
+	public static String litematicaSelectionKey() {
+		LitematicaRead r = readLitematica();
+		if (r.boxes().isEmpty()) {
+			return "";
+		}
+		StringBuilder sb = new StringBuilder();
+		for (Box b : r.boxes()) {
+			sb.append(b.min().getX()).append(',').append(b.min().getY()).append(',').append(b.min().getZ())
+					.append('-').append(b.max().getX()).append(',').append(b.max().getY()).append(',').append(b.max().getZ())
+					.append('|');
+		}
+		return sb.toString();
+	}
+
 	private record LitematicaRead(boolean selectionExists, List<Box> boxes, String error) {
 	}
 

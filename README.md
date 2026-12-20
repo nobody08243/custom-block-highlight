@@ -17,7 +17,7 @@ Author: **nobody08243 & AI** · License: MIT · Client-only
 |---|---|
 | **Litematica selection (priority)** | When Litematica is installed and has a selection, only the inside of the selection is scanned. If corners are incomplete it won't fall back to scanning outside the selection (HUD shows "invalid selection"). |
 | **Around the player** | When there is no Litematica selection, scan a cube around the player with adjustable radius (8–384 blocks). |
-| **Litematica Area Analysis linkage** | Left-click block entries in Litematica's material list (multi-select). The mod reads world region files to decode the coordinates, lists them in the bottom-right HUD and highlights them through walls; prompts are drawn on top of Litematica's GUI. |
+| **Litematica Area Analysis linkage** | Left-click block entries in Litematica's material list (multi-select). The mod reads world region files to decode the coordinates, lists them in the bottom-right HUD and highlights them through walls; prompts are drawn on top of Litematica's GUI. Linked blocks are also added to the target block list (so they appear in the picker screen where you can recolor or delete them), and they are removed automatically when you re-select a different Litematica area. |
 
 ### See-through rendering
 - Per-block colors (default translucent cyan, 10 preset colors cycling); boxes slightly expand when you are very close to avoid near-plane clipping.
