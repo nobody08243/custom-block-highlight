@@ -57,6 +57,7 @@ public final class RegionFileSearch {
 	private static int cachedVersion = -1;
 	private static double cachedPx, cachedPy, cachedPz;
 	private static Raw[] cachedSorted = new Raw[0];
+	private static int hitsRevision;
 
 	private RegionFileSearch() {
 	}
@@ -117,6 +118,10 @@ public final class RegionFileSearch {
 	}
 
 	/** 最近的 limit 个命中（按离玩家距离升序）。只在结果变化/玩家移动 2 格时重排一次。 */
+	public static int hitsRevision() {
+		return hitsRevision;
+	}
+
 	public static List<BlockScanner.Hit> hits(int limit) {
 		Snapshot sn = snap;
 		List<Raw> list = sn.list();
@@ -133,6 +138,7 @@ public final class RegionFileSearch {
 			double fx = px, fy = py, fz = pz;
 			Arrays.sort(arr, (a, b) -> Double.compare(distSq(a.pos(), fx, fy, fz), distSq(b.pos(), fx, fy, fz)));
 			cachedSorted = arr;
+			hitsRevision++;
 		}
 		Raw[] sorted = cachedSorted;
 		int n = Math.min(limit, sorted.length);
@@ -364,19 +370,15 @@ public final class RegionFileSearch {
 		return false;
 	}
 
+	/** 每 tick 调用，必须 O(选区数量)：只按区域范围乘出来（重叠子区域会多算一点，仅用于上限判断）。 */
 	private static long countRegions(List<SelectionSource.Box> boxes) {
 		long n = 0;
-		HashSet<Long> seen = new HashSet<>();
 		for (SelectionSource.Box b : boxes) {
-			for (int rx = b.min().getX() >> 9; rx <= b.max().getX() >> 9; rx++) {
-				for (int rz = b.min().getZ() >> 9; rz <= b.max().getZ() >> 9; rz++) {
-					if (seen.add(pack(rx, rz))) {
-						n++;
-						if (n > MAX_REGIONS) {
-							return n;
-						}
-					}
-				}
+			long cx = ((long) (b.max().getX() >> 9) - (b.min().getX() >> 9) + 1);
+			long cz = ((long) (b.max().getZ() >> 9) - (b.min().getZ() >> 9) + 1);
+			n += Math.max(0L, cx) * Math.max(0L, cz);
+			if (n > MAX_REGIONS) {
+				return n;
 			}
 		}
 		return n;

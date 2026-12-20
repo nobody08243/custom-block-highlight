@@ -45,7 +45,7 @@ public final class ConfigDefaults {
 
 	public static final int SCAN_SPEED = 8;
 	public static final int SCAN_SPEED_MIN = 1;
-	public static final int SCAN_SPEED_MAX = 10;
+	public static final int SCAN_SPEED_MAX = 20;
 
 	// ------------------------------------------------------------------
 	// 字符串 / 颜色 / 枚举默认值

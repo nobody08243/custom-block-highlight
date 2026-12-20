@@ -77,8 +77,8 @@ public class Configs implements IConfigHandler {
 		public static final ConfigHotkey ADD_LOOKING_BLOCK = new ConfigHotkey(
 				"addLookingBlock", ConfigDefaults.KEY_ADD_LOOKING_BLOCK).apply(GENERIC_KEY);
 
-		/** 仅持久化、不在配置界面显示的项（已含水检测只在选方块界面里有开关）。 */
-		private static final ImmutableList<IConfigBase> HIDDEN = ImmutableList.of(SCAN_WATERLOGGED);
+		/** 仅持久化、不在配置界面显示的项（已含水检测只在选方块界面里有开关；blockIds 仅用于旧配置迁移）。 */
+		private static final ImmutableList<IConfigBase> HIDDEN = ImmutableList.of(SCAN_WATERLOGGED, BLOCK_IDS);
 
 		public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
 				ENABLED,

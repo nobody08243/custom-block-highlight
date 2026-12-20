@@ -70,7 +70,7 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 | `hudNameMode` HUD 方块名称显示 | ID | ID / 中文名称 |
 | `waterScan` 水检测 | 关闭 | 关闭 / 只扫水源 / 水源+水流 |
 | `lavaScan` 岩浆检测 | 关闭 | 关闭 / 只扫岩浆源 / 岩浆源+流动岩浆 |
-| `scanSpeed` 扫描速度 | 8 | 1~10 |
+| `scanSpeed` 扫描速度 | 8 | 1~20 |
 | `highlightColor` 高亮颜色 | #59F2FF59 | 默认颜色（每方块可在选方块界面单独改） |
 
 扫描内部参数（体积/预算等）集中在 `ConfigDefaults.java`。

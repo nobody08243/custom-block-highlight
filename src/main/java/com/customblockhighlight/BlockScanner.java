@@ -48,6 +48,7 @@ public final class BlockScanner {
 
 	private static List<Hit> hits = List.of();
 	private static int hitsVersion;
+	private static int lastLinkHitsRevision = -1;
 	private static final HashMap<Long, Block> found = new HashMap<>();
 	private static final HashSet<Long> doneSections = new HashSet<>();
 	private static String status = "未扫描";
@@ -153,9 +154,13 @@ public final class BlockScanner {
 		// 与「分析选区」联动时：直接读存档 region 文件拿坐标，不再重新扫描
 		if (LinkFocus.active() && RegionFileSearch.tick(client, sel)) {
 			hits = RegionFileSearch.hits(Configs.Generic.MAX_HITS.getIntegerValue());
-			hitsVersion++;
+			int rev = RegionFileSearch.hitsRevision();
+			if (rev != lastLinkHitsRevision) {
+				lastLinkHitsRevision = rev;
+				hitsVersion++;
+			}
 			status = RegionFileSearch.status(detail);
-				complete = true;
+			complete = true;
 			return;
 		}
 

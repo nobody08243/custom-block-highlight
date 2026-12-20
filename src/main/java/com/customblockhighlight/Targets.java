@@ -21,12 +21,14 @@ public final class Targets {
 	private static final LinkedHashMap<Identifier, Integer> MAP = new LinkedHashMap<>();
 	private static Map<Identifier, Integer> snapshot = Map.of();
 	private static int version;
+	private static int colorVersion;
 
 	private Targets() {
 	}
 
 	private static void bump() {
 		version++;
+		colorVersion++;
 		snapshot = Map.copyOf(MAP);
 		Configs.Generic.BLOCK_IDS.setValueFromString(joinIds());
 	}
@@ -34,6 +36,11 @@ public final class Targets {
 	/** 每次目标列表变化（增/删/清空/迁移/加载）都会递增，扫描器用它判断是否需要重扫。 */
 	public static synchronized int version() {
 		return version;
+	}
+
+	/** 只改颜色/列表内容（需要重扫）时递增；仅改颜色时 version 也变但重点供渲染端判断配色变化。 */
+	public static synchronized int colorVersion() {
+		return colorVersion;
 	}
 
 	public static synchronized List<Entry> all() {
@@ -70,6 +77,7 @@ public final class Targets {
 	public static synchronized void setColor(Identifier id, int argb) {
 		if (MAP.containsKey(id)) {
 			MAP.put(id, argb);
+			colorVersion++;
 			snapshot = Map.copyOf(MAP);
 		}
 	}

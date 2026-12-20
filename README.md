@@ -70,7 +70,7 @@ In the MaLiLib config screen (open via mod menu or bind `openGui`):
 | `hudNameMode` | ID | ID / localized name |
 | `waterScan` | off | Off / source only / source + flowing |
 | `lavaScan` | off | Off / source only / source + flowing |
-| `scanSpeed` | 8 | 1–10 |
+| `scanSpeed` | 8 | 1–20 |
 | `highlightColor` | #59F2FF59 | Default color (per-block overridable in the picker) |
 
 Internal scan tuning (volume, budgets, etc.) lives in `ConfigDefaults.java`.

@@ -53,7 +53,7 @@ public final class ThroughWallRenderer {
 		}
 
 		int hv = BlockScanner.hitsVersion();
-		int tv = Targets.version();
+		int tv = Targets.colorVersion();
 		if (hv != cachedHitsVersion || tv != cachedTargetsVersion) {
 			cachedHitsVersion = hv;
 			cachedTargetsVersion = tv;

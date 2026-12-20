@@ -36,7 +36,7 @@
   "customblockhighlight.config.generic.comment.hudNameMode": "右下角 HUD 中方块显示为 ID（minecraft:xxx）还是当前语言的方块名称（如 草方块）。",
   "customblockhighlight.config.generic.name.scanSpeed": "扫描速度",
   "customblockhighlight.config.generic.prettyName.scanSpeed": "扫描速度",
-  "customblockhighlight.config.generic.comment.scanSpeed": "1=最稳最慢，10=最快。数值越大每个 tick 扫描的方块越多。",
+  "customblockhighlight.config.generic.comment.scanSpeed": "1=最稳最慢，20=最快。数值越大每个 tick 扫描的方块越多（高数值可能掉帧）。",
   "customblockhighlight.config.generic.name.highlightColor": "高亮颜色",
   "customblockhighlight.config.generic.prettyName.highlightColor": "高亮颜色",
   "customblockhighlight.config.generic.comment.highlightColor": "透视方块的默认颜色（每个目标方块可在选方块界面单独改色）。",

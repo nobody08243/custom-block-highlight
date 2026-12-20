@@ -36,7 +36,7 @@
   "customblockhighlight.config.generic.comment.hudNameMode": "Show block IDs (minecraft:xxx) or the localized block name in the bottom-right HUD.",
   "customblockhighlight.config.generic.name.scanSpeed": "scanSpeed",
   "customblockhighlight.config.generic.prettyName.scanSpeed": "scanSpeed",
-  "customblockhighlight.config.generic.comment.scanSpeed": "1=smoothest/slowest, 10=fastest. Higher scans more blocks per tick.",
+  "customblockhighlight.config.generic.comment.scanSpeed": "1=smoothest/slowest, 20=fastest. Higher scans more blocks per tick (high values may lower FPS).",
   "customblockhighlight.config.generic.name.highlightColor": "highlightColor",
   "customblockhighlight.config.generic.prettyName.highlightColor": "highlightColor",
   "customblockhighlight.config.generic.comment.highlightColor": "Default fill color of x-ray boxes (each target can be recolored in the block picker).",
