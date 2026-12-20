@@ -30,11 +30,9 @@ public class Configs implements IConfigHandler {
 	public static class Generic {
 		public static final ConfigBooleanHotkeyed ENABLED = new ConfigBooleanHotkeyed(
 				"enabled", ConfigDefaults.ENABLED, ConfigDefaults.KEY_ENABLED).apply(GENERIC_KEY);
-		public static final ConfigBoolean PREFER_LITEMATICA = new ConfigBoolean(
-				"preferLitematica", ConfigDefaults.PREFER_LITEMATICA).apply(GENERIC_KEY);
-		/** When there is no Litematica selection, scan target blocks around the player. */
-		public static final ConfigBoolean ENABLE_PLAYER_SCAN = new ConfigBoolean(
-				"enablePlayerScan", ConfigDefaults.ENABLE_PLAYER_SCAN).apply(GENERIC_KEY);
+		/** 扫描范围来源：自动(选区优先) / 仅投影选区 / 仅玩家周围。 */
+		public static final ConfigOptionList SCAN_MODE = new ConfigOptionList(
+				"scanMode", ConfigDefaults.SCAN_MODE).apply(GENERIC_KEY);
 		public static final ConfigInteger PLAYER_SCAN_RADIUS = new ConfigInteger(
 				"playerScanRadius", ConfigDefaults.PLAYER_SCAN_RADIUS,
 				ConfigDefaults.PLAYER_SCAN_RADIUS_MIN, ConfigDefaults.PLAYER_SCAN_RADIUS_MAX).apply(GENERIC_KEY);
@@ -82,8 +80,7 @@ public class Configs implements IConfigHandler {
 
 		public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
 				ENABLED,
-				PREFER_LITEMATICA,
-				ENABLE_PLAYER_SCAN,
+				SCAN_MODE,
 				PLAYER_SCAN_RADIUS,
 				// BLOCK_IDS moved to BlockPickerScreen (manual ID input)
 				MAX_HITS,

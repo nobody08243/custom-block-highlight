@@ -21,9 +21,8 @@ public final class ConfigDefaults {
 	// ------------------------------------------------------------------
 	// 布尔开关默认值
 	// ------------------------------------------------------------------
-	public static final boolean ENABLED = true;
-	public static final boolean PREFER_LITEMATICA = true;
-	public static final boolean ENABLE_PLAYER_SCAN = true;
+	/** 第一次安装默认关闭；玩家手动开启后才开始扫描。 */
+	public static final boolean ENABLED = false;
 	public static final boolean INCREMENTAL_SCAN = true;
 	public static final boolean SCAN_WATERLOGGED = false;
 	public static final boolean SHOW_HUD = true;
@@ -55,6 +54,7 @@ public final class ConfigDefaults {
 			"minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:ancient_debris";
 	public static final HudNameMode HUD_NAME_MODE = HudNameMode.ID;
 	public static final LiquidScanMode LIQUID_SCAN_MODE = LiquidScanMode.OFF;
+	public static final ScanMode SCAN_MODE = ScanMode.AUTO;
 
 	// ------------------------------------------------------------------
 	// 扫描器内部调参（不暴露在配置界面里）

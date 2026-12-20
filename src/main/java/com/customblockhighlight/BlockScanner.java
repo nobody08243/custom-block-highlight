@@ -119,8 +119,12 @@ public final class BlockScanner {
 	}
 
 	public static void scan(Minecraft client) {
-		if (!Configs.Generic.ENABLED.getBooleanValue() || client.level == null || client.player == null) {
-			clear(Configs.Generic.ENABLED.getBooleanValue() ? "未进入世界" : "已关闭");
+		if (!Configs.Generic.ENABLED.getBooleanValue()) {
+			shutdown();
+			return;
+		}
+		if (client.level == null || client.player == null) {
+			clear("未进入世界");
 			return;
 		}
 
@@ -659,6 +663,80 @@ public final class BlockScanner {
 		double dz = last.pos().getZ() + 0.5 - pz;
 		double r = Math.sqrt(dx * dx + dy * dy + dz * dz) + CHUNK_RADIUS_SLACK;
 		return r * r;
+	}
+
+	/** 模组关闭时调用：取消后台读档并清空所有缓存，不做任何扫描/文件读取。 */
+	public static void shutdown() {
+		RegionFileSearch.cancel();
+		if (hits.isEmpty() && found.isEmpty() && doneSections.isEmpty() && !complete && "已关闭".equals(status)) {
+			return;
+		}
+		found.clear();
+		doneSections.clear();
+		hits = List.of();
+		hitsVersion++;
+		rBox = 0;
+		rChunk = 0;
+		rSec = rLocal = 0;
+		complete = false;
+		cachedForBox = -1;
+		streamDirBox = -1;
+		chunksTotal = chunksDone = 0;
+		sectionsTotal = sectionsDone = 0;
+		status = "已关闭";
+	}
+
+	/**
+	 * 校验当前已高亮的方块是否还在/还是目标：玩家挖掉或换掉后立即移除，不必重扫整个选区。
+	 * 区块未加载的位置无法校验，保留原样。
+	 */
+	public static void validateHits(Minecraft client) {
+		if (hits.isEmpty() || client.level == null) {
+			return;
+		}
+		ClientLevel level = client.level;
+		List<Hit> list = hits;
+		boolean link = LinkFocus.active();
+		Set<Block> linkBlocks = link ? Collections.newSetFromMap(new java.util.IdentityHashMap<>()) : null;
+		if (link) {
+			linkBlocks.addAll(LinkFocus.blocks());
+		}
+		boolean wl = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
+		int wMode = liquidMode(Configs.Generic.WATER_SCAN);
+		int lMode = liquidMode(Configs.Generic.LAVA_SCAN);
+		List<Hit> kept = null;
+		for (int i = 0; i < list.size(); i++) {
+			Hit h = list.get(i);
+			BlockPos p = h.pos();
+			if (!level.hasChunkAt(p)) {
+				if (kept != null) {
+					kept.add(h);
+				}
+				continue;
+			}
+			BlockState st = level.getBlockState(p);
+			Block b = st.getBlock();
+			boolean ok = link
+					? linkBlocks.contains(b)
+					: targets.contains(b) || (wl && BlockCompat.isWaterlogged(st)) || matchesLiquid(st, wMode, lMode);
+			if (ok) {
+				if (kept != null) {
+					kept.add(h);
+				}
+			} else {
+				if (kept == null) {
+					kept = new ArrayList<>(list.size());
+					for (int j = 0; j < i; j++) {
+						kept.add(list.get(j));
+					}
+				}
+				found.remove(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
+			}
+		}
+		if (kept != null) {
+			hits = Collections.unmodifiableList(kept);
+			hitsVersion++;
+		}
 	}
 
 	private static int estimateSections(SelectionSource.Result sel) {

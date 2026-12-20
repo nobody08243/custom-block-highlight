@@ -35,9 +35,6 @@ public final class HudOverlay {
 			return;
 		}
 
-		// 光影模式下的 2D 投影方块框（无光影时为空操作）
-		ProjectedBoxes.render(graphics);
-
 		var hits = BlockScanner.hits();
 		int shown = Math.min(hits.size(), MAX_LINES);
 		int lh = client.font.lineHeight + 1;

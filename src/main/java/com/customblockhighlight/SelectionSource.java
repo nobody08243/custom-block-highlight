@@ -37,7 +37,8 @@ public final class SelectionSource {
 	}
 
 	public static Result current() {
-		if (Configs.Generic.PREFER_LITEMATICA.getBooleanValue()) {
+		ScanMode mode = Configs.Generic.SCAN_MODE.getOptionListValue() instanceof ScanMode m ? m : ScanMode.AUTO;
+		if (mode != ScanMode.PLAYER) {
 			LitematicaRead lita = readLitematica();
 			if (!lita.boxes().isEmpty()) {
 				return new Result(Kind.LITEMATICA, lita.boxes(), "投影选区 " + lita.boxes().size() + " 个区域");
@@ -46,29 +47,25 @@ public final class SelectionSource {
 				// 有选区时只扫选区：角点没设全就不扫，不回退到玩家周围
 				return new Result(Kind.NONE, List.of(), "投影选区无效(" + lita.error() + ")");
 			}
-		}
-		if (Configs.Generic.ENABLE_PLAYER_SCAN.getBooleanValue()) {
-			Minecraft client = Minecraft.getInstance();
-			Player player = client.player;
-			if (player != null) {
-				int radius = Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue();
-				BlockPos center = player.blockPosition();
-				int minY = Math.max(client.level != null ? client.level.getMinY() : -64, center.getY() - radius);
-				int maxY = Math.min(client.level != null ? client.level.getMaxY() - 1 : 319, center.getY() + radius);
-				Box box = new Box(
-						new BlockPos(center.getX() - radius, minY, center.getZ() - radius),
-						new BlockPos(center.getX() + radius, maxY, center.getZ() + radius)
-				);
-				return new Result(Kind.PLAYER, List.of(box), "玩家周围 r=" + radius);
+			if (mode == ScanMode.SELECTION) {
+				String err = lastLitematicaError.isEmpty() ? "投影未就绪" : lastLitematicaError;
+				return new Result(Kind.NONE, List.of(), "没有投影选区(" + err + ")");
 			}
 		}
-		String detail;
-		if (Configs.Generic.PREFER_LITEMATICA.getBooleanValue()) {
-			detail = "没有选区(" + (lastLitematicaError.isEmpty() ? "投影未就绪" : lastLitematicaError) + ")";
-		} else {
-			detail = "没有选区";
+		Minecraft client = Minecraft.getInstance();
+		Player player = client.player;
+		if (player != null) {
+			int radius = Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue();
+			BlockPos center = player.blockPosition();
+			int minY = Math.max(client.level != null ? client.level.getMinY() : -64, center.getY() - radius);
+			int maxY = Math.min(client.level != null ? client.level.getMaxY() - 1 : 319, center.getY() + radius);
+			Box box = new Box(
+					new BlockPos(center.getX() - radius, minY, center.getZ() - radius),
+					new BlockPos(center.getX() + radius, maxY, center.getZ() + radius)
+			);
+			return new Result(Kind.PLAYER, List.of(box), "玩家周围 r=" + radius);
 		}
-		return new Result(Kind.NONE, List.of(), detail);
+		return new Result(Kind.NONE, List.of(), "未进入世界");
 	}
 
 	private record LitematicaRead(boolean selectionExists, List<Box> boxes, String error) {

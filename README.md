@@ -22,8 +22,9 @@ Author: **nobody08243 & AI** · License: MIT · Client-only
 ### See-through rendering
 - Per-block colors (default translucent cyan, 10 preset colors cycling); boxes slightly expand when you are very close to avoid near-plane clipping.
 - **Huge selections**: above 262,144 chunk columns it switches to a streaming per-chunk scan (starts from the corner nearest the player, resumable); HUD shows `scan N% · unscanned chunks N · hits N`.
-- **Shader compatibility (Iris / Oculus)**: when a shaderpack is active it automatically draws 2D projected boxes in the HUD layer (no conflict with shader pipelines, never covered by post-processing); with shaders off it uses 3D per-face rendering (vanilla / Sodium).
-- Chunk-section culling, incremental scan cache, and a per-tick cell + time budget keep large scans smooth.
+- **Rendering path (Iris / Sodium compatible)**: uses MaLiLib's `RenderContext` in world-last stage, the same path as Litematica's own overlay boxes.
+- Chunk-section culling, incremental scan cache, and a per-tick cell + time budget keep large scans smooth. With incremental scan on, highlighted blocks are validated every tick, so a broken/replaced block disappears immediately without rescanning the area.
+- **When disabled** (master toggle off) the mod stops scanning, reads no region/selection files and renders nothing — zero background work. It is **off by default on first install**.
 
 ### Bottom-right HUD
 - First line: `透视 count | status/progress`; up to 8 lines of `name  x,y,z` below.
@@ -51,7 +52,7 @@ In the MaLiLib config screen (open via mod menu or bind `openGui`):
 
 | Option | Action |
 |---|---|
-| `enabled` | Master toggle (hotkey toggle supported) |
+| `enabled` | Master toggle (hotkey toggle supported). **Disabled by default on first install** |
 | `openGui` | Open this mod's config screen |
 | `addLookingBlock` | Add the block you are looking at to the target list |
 | `resetScan` | Clear scan cache and force a fresh scan |
@@ -60,8 +61,7 @@ In the MaLiLib config screen (open via mod menu or bind `openGui`):
 
 | Option | Default | Description |
 |---|---|---|
-| `preferLitematica` | on | Only scan inside the Litematica selection when one exists |
-| `enablePlayerScan` | on | Scan around the player when there is no selection |
+| `scanMode` | Auto | Auto (selection first) / Selection only / Player only |
 | `playerScanRadius` | 32 | 8–384 |
 | `maxHits` | 48 | 1–800 |
 | `maxDistance` | 64 | 0–2048, 0 = unlimited |
@@ -79,7 +79,7 @@ Internal scan tuning (volume, budgets, etc.) lives in `ConfigDefaults.java`.
 
 - **No gameplay changes**: client-side, read-only; no blocks/items/packets registered, no Mixins, no world writes (region files are only read), only writes its own config file.
 - **Sodium / Sodium Extra**: uses its own small RenderPass independent of chunk rendering, coexists normally.
-- **Iris / Oculus shaders**: automatically switches to HUD 2D projection when a shaderpack is active, so there is no conflict with shader framebuffers and nothing is covered by post-processing.
+- **Iris / Oculus shaders**: rendering uses MaLiLib's `RenderContext` + world-last renderer, the exact same path Litematica / MiniHUD use, so it works with shaderpacks and Sodium.
 - **Litematica**: selections read through its public API via reflection; Area Analysis linkage uses public `GuiMaterialList` / `MaterialListEntry` classes and is skipped automatically when Litematica is absent.
 - **MaLiLib**: config screen provided by MaLiLib; saved automatically on exit.
 

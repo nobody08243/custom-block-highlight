@@ -22,8 +22,9 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 ### 穿墙高亮绘制
 - 每个目标方块可单独配色（默认青色半透明，10 种预设颜色循环切换）；贴脸时框会略微外扩，避免被近裁剪面切掉。
 - **超大选区**：超过 262144 个区块列时自动切换为不建大数组的流式逐区块扫描（从离玩家最近的角开始，可断点续扫），HUD 状态显示 `扫N% · 未扫区块N · 命中N`。
-- **光影兼容（Iris / Oculus）**：检测到 shaderpack 启用时，自动改为在 HUD 层用 2D 投影绘制（不碰光影管线、不被后处理覆盖、无冲突）；未开光影时使用 3D 逐面渲染（原版 / Sodium 均正常）。
-- 区块节级剔除 + 增量扫描缓存 + 每 tick 方块数/时间双预算，扫描大范围不卡顿。
+- **渲染路径（兼容 Iris 光影 / Sodium）**：与投影(Litematica)的选区框完全相同的 MaLiLib `RenderContext` world-last 渲染路径。
+- 区块节级剔除 + 增量扫描缓存 + 每 tick 方块数/时间双预算，扫描大范围不卡顿。开启增量扫描时每 tick 校验已高亮方块，被挖掉/替换的方块会立即消失，不需要重扫区域。
+- **关闭模组后**（总开关关闭）停止扫描、不读取任何 region/选区文件、不渲染，没有任何后台工作；**第一次安装默认关闭**。
 
 ### 右下角 HUD
 - 第一行：`透视 数量 | 状态/进度`；下面最多 8 行 `方块名  x,y,z`。
@@ -51,7 +52,7 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 
 | 配置项 | 作用 |
 |---|---|
-| `enabled` 启用透视 | 总开关（支持热键切换） |
+| `enabled` 启用透视 | 总开关（支持热键切换）。**第一次安装默认关闭** |
 | `openGui` 打开配置界面 | 打开本模组配置界面 |
 | `addLookingBlock` 添加准星方块 | 把准星指向的方块加入目标列表 |
 | `resetScan` 重置扫描进度 | 清空扫描缓存强制重扫 |
@@ -60,8 +61,7 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 
 | 配置项 | 默认 | 说明 |
 |---|---|---|
-| `preferLitematica` 优先使用投影选区 | 开 | 有 Litematica 选区时只扫选区 |
-| `enablePlayerScan` 无选区时扫描玩家周围 | 开 | |
+| `scanMode` 扫描范围 | 自动(选区优先) | 自动(选区优先) / 仅投影选区 / 仅玩家周围 |
 | `playerScanRadius` 玩家扫描半径 | 32 | 8~384 |
 | `maxHits` 最大显示数量 | 48 | 1~800 |
 | `maxDistance` 最大显示距离 | 64 | 0~2048，0=不限 |
@@ -79,7 +79,7 @@ Minecraft **1.21.11** 的 Fabric 客户端模组：在投影（Litematica）选�
 
 - **不修改游戏内容**：纯客户端只读，不注册方块/物品/网络包，无 Mixin，不写存档（只读取 region 文件），只写自己的配置文件。
 - **Sodium / Sodium Extra**：使用独立的小型 RenderPass，不经手区块渲染管线，正常共存。
-- **Iris / Oculus 光影**：开启 shaderpack 时自动切换到 HUD 2D 投影绘制，不会与光影帧缓冲冲突，也不会被后处理覆盖。
+- **Iris / Oculus 光影**：使用 MaLiLib `RenderContext` + world-last 渲染器（和投影/MiniHUD 同一条路径），与光影包、Sodium 兼容。
 - **Litematica**：通过官方 API 反射读取选区；分析选区联动使用 `GuiMaterialList`/`MaterialListEntry` 公开类，未安装 Litematica 时相关功能自动跳过。
 - **MaLiLib**：配置界面由 MaLiLib 提供，退出游戏自动保存。
 
