@@ -1,0 +1,59 @@
+package com.customblockhighlight;
+
+import com.customblockhighlight.compat.BlockCompat;
+
+import fi.dy.masa.malilib.config.ConfigManager;
+import fi.dy.masa.malilib.event.InputEventHandler;
+import fi.dy.masa.malilib.gui.GuiBase;
+import fi.dy.masa.malilib.interfaces.IInitializationHandler;
+import fi.dy.masa.malilib.registry.Registry;
+import fi.dy.masa.malilib.util.data.ModInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+public class InitHandler implements IInitializationHandler {
+	@Override
+	public void registerModHandlers() {
+		ConfigManager.getInstance().registerConfigHandler(Reference.MOD_ID, new Configs());
+		Registry.CONFIG_SCREEN.registerConfigScreenFactory(
+				new ModInfo(Reference.MOD_ID, Reference.MOD_NAME, GuiConfigs::new)
+		);
+		InputEventHandler.getKeybindManager().registerKeybindProvider(InputHandler.getInstance());
+
+		Configs.Generic.OPEN_GUI.getKeybind().setCallback((action, key) -> {
+			GuiBase.openGui(new GuiConfigs());
+			return true;
+		});
+
+		Configs.Generic.ADD_LOOKING_BLOCK.getKeybind().setCallback((action, key) -> {
+			Minecraft client = Minecraft.getInstance();
+			if (!(client.hitResult instanceof BlockHitResult hit)
+					|| hit.getType() != HitResult.Type.BLOCK
+					|| client.level == null) {
+				return true;
+			}
+			Block block = client.level.getBlockState(hit.getBlockPos()).getBlock();
+			Identifier id = BlockCompat.keyOf(block);
+			if (!Targets.contains(id)) {
+				Targets.add(id);
+				Configs.saveToFile();
+				BlockScanner.resetProgress();
+				if (client.player != null) {
+					client.player.sendOverlayMessage(Component.literal(Lang.t("customblockhighlight.msg.added", id)));
+				}
+			} else if (client.player != null) {
+				client.player.sendOverlayMessage(Component.literal(Lang.t("customblockhighlight.msg.already", id)));
+			}
+			return true;
+		});
+
+		Configs.Generic.RESET_SCAN.getKeybind().setCallback((action, key) -> {
+			BlockScanner.resetProgress();
+			return true;
+		});
+	}
+}
