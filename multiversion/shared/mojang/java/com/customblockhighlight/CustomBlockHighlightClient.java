@@ -63,7 +63,8 @@ public class CustomBlockHighlightClient implements ClientModInitializer {
 			return;
 		}
 		try {
-			if (!BlockScanner.isScanComplete() || LinkFocus.active() || BlockScanner.refreshNeeded()) {
+			if (!BlockScanner.isScanComplete() || LinkFocus.active() || BlockScanner.refreshNeeded()
+					|| BlockScanner.playerMovedEnough(client)) {
 				idleTicks = 0;
 				BlockScanner.scan(client);
 			} else if (++idleTicks >= 40) {
