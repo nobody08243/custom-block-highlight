@@ -2,15 +2,20 @@ name: cloud-smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      versions:
+        description: 'JSON array of Minecraft versions to test'
+        required: false
+        default: '["1.21.4", "1.21.8", "1.21.11", "26.2", "26.4.1"]'
 
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        version: ["1.21.4", "1.21.8", "1.21.11", "26.2", "26.4.1"]
+        version: ${{ fromJSON(inputs.versions) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,19 +40,25 @@ jobs:
           CBH_SMOKE: "1"
           CBH_BUILD_DIR: ${{ runner.temp }}/cbh_build
         run: |
-          timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" python3 multiversion/build_version.py "${{ matrix.version }}" > smoke.log 2>&1 || true
-          grep -E "\[CBH-SMOKE\]|BUILD |FAILURE|error:|Exception|Caused by" smoke.log | tail -80 || true
-          if grep -q "\[CBH-SMOKE\] OK" smoke.log; then
+          timeout 480 xvfb-run -a -s "-screen 0 1280x720x24" python3 multiversion/build_version.py "${{ matrix.version }}" > smoke.log 2>&1 || true
+          grep -E "\\[CBH-SMOKE\\]|BUILD |FAILURE|error:|Exception|Caused by" smoke.log | tail -80 || true
+          if grep -q "\\[CBH-SMOKE\\] OK" smoke.log; then
             echo "SMOKE PASS ${{ matrix.version }}"
           else
             echo "SMOKE FAIL ${{ matrix.version }}"
-            tail -150 smoke.log
+            echo "===== CRASH REPORTS ====="
+            find "$CBH_BUILD_DIR" -name 'crash-*.txt' -path '*/crash-reports/*' -exec sh -c 'echo "--- $1"; head -140 "$1"' _ {} \; || true
+            echo "===== GAME LOG TAIL ====="
+            find "$CBH_BUILD_DIR" -name 'latest.log' -path '*/logs/*' -exec sh -c 'echo "--- $1"; tail -140 "$1"' _ {} \; || true
+            echo "===== GRADLE LOG TAIL ====="
+            tail -100 smoke.log
             exit 1
           fi
 
-      - name: Upload smoke log on failure
+      - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: smoke-log-${{ matrix.version }}
           path: smoke.log
+          if-no-files-found: ignore
