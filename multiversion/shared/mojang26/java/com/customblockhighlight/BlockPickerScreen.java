@@ -250,7 +250,7 @@ public class BlockPickerScreen extends Screen {
 				Identifier id = BlockCompat.keyOf(block);
 				boolean on = selected.containsKey(id);
 				graphics.fill(x, y, x + CELL - 2, y + CELL - 2, on ? 0x9040A060 : 0x80282830);
-				graphics.item(stackFor(block), x + 1, y + 1);
+				drawItemSafe(graphics, block, x + 1, y + 1);
 				if (mouseX >= x && mouseX < x + CELL - 2 && mouseY >= y && mouseY < y + CELL - 2) {
 					hovered = block;
 					graphics.fill(x, y, x + CELL - 2, y + CELL - 2, 0x48FFFFFF);
@@ -281,7 +281,7 @@ public class BlockPickerScreen extends Screen {
 			int delBtnW = 46;
 
 			graphics.fill(colorBoxX, sy, colorBoxX + 14, sy + 14, e.argb() | 0xFF000000);
-			graphics.item(stackFor(resolveBlock(e.id())), colorBoxX + 16, sy - 1);
+			drawItemSafe(graphics, resolveBlock(e.id()), colorBoxX + 16, sy - 1);
 
 			String fullId = e.id().toString();
 			int maxTextW = delBtnX - (colorBoxX + 36) - 4;
@@ -321,6 +321,19 @@ public class BlockPickerScreen extends Screen {
 			list.add(Component.literal(line).getVisualOrderText());
 		}
 		graphics.setTooltipForNextFrame(this.font, list, mouseX, mouseY);
+	}
+
+	private static void drawItemSafe(GuiGraphicsExtractor graphics, Block block, int x, int y) {
+		try {
+			ItemStack stack = stackFor(block);
+			if (stack != null && !stack.isEmpty()) {
+				graphics.item(stack, x, y);
+				return;
+			}
+		} catch (Throwable ignored) {
+			// 26.2 标题界面物品组件尚未绑定等情况下 ItemStack 构造可能抛异常：退回色块，避免整屏崩溃
+		}
+		graphics.fill(x + 4, y + 4, x + 12, y + 12, 0xFF7A7A8A);
 	}
 
 	private static ItemStack stackFor(Block block) {
