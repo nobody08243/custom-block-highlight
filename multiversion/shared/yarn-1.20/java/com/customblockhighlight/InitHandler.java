@@ -1,0 +1,54 @@
+package com.customblockhighlight;
+
+import com.customblockhighlight.compat.BlockCompat;
+
+import fi.dy.masa.malilib.config.ConfigManager;
+import fi.dy.masa.malilib.event.InputEventHandler;
+import fi.dy.masa.malilib.gui.GuiBase;
+import fi.dy.masa.malilib.interfaces.IInitializationHandler;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.block.Block;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+
+public class InitHandler implements IInitializationHandler {
+	@Override
+	public void registerModHandlers() {
+		ConfigManager.getInstance().registerConfigHandler(Reference.MOD_ID, new Configs());
+		InputEventHandler.getKeybindManager().registerKeybindProvider(InputHandler.getInstance());
+
+		Configs.Generic.OPEN_GUI.getKeybind().setCallback((action, key) -> {
+			GuiBase.openGui(new GuiConfigs());
+			return true;
+		});
+
+		Configs.Generic.ADD_LOOKING_BLOCK.getKeybind().setCallback((action, key) -> {
+			MinecraftClient client = MinecraftClient.getInstance();
+			if (!(client.crosshairTarget instanceof BlockHitResult hit)
+					|| hit.getType() != HitResult.Type.BLOCK
+					|| client.world == null) {
+				return true;
+			}
+			Block block = client.world.getBlockState(hit.getBlockPos()).getBlock();
+			Identifier id = BlockCompat.keyOf(block);
+			if (!Targets.contains(id)) {
+				Targets.add(id);
+				Configs.saveToFile();
+				BlockScanner.resetProgress();
+				if (client.player != null) {
+					client.player.sendMessage(Text.literal(Lang.t("customblockhighlight.msg.added", id)), true);
+				}
+			} else if (client.player != null) {
+				client.player.sendMessage(Text.literal(Lang.t("customblockhighlight.msg.already", id)), true);
+			}
+			return true;
+		});
+
+		Configs.Generic.RESET_SCAN.getKeybind().setCallback((action, key) -> {
+			BlockScanner.resetProgress();
+			return true;
+		});
+	}
+}

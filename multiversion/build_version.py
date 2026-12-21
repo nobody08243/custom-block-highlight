@@ -30,7 +30,8 @@ OLD_DEPS = """dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     modImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version_out}:${project.malilib_version}"
-    modCompileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version_out}:${project.litematica_version}"
+    __LIT__
+    __MODMENU__
 }"""
 
 GRADLE_TMPL = """plugins {
@@ -47,6 +48,7 @@ repositories {
     maven { url = "https://masa.dy.fi/maven/sakura-ryoko"
         content { includeGroupAndSubgroups("fi.dy.masa") } }
     maven { url = "https://maven.fallenbreath.me/releases" }
+    maven { url = "https://maven.terraformersmc.com/releases" }
     maven { url = "https://jitpack.io" }
 }
 
@@ -170,6 +172,11 @@ def gradle_for(key, v):
     else:
         plugin = "id 'net.fabricmc.fabric-loom-remap' version '%s'" % v["loom"]
         deps = OLD_DEPS.replace("__MAPS__", "mappings loom.officialMojangMappings()")
+    lit = ('modCompileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version_out}:${project.litematica_version}"'
+           if v.get("litematica") else "")
+    deps = deps.replace("__LIT__", lit)
+    mm = ('modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"' if v.get("modmenu") else "")
+    deps = deps.replace("__MODMENU__", mm)
     return GRADLE_TMPL.replace("__PLUGIN__", plugin).replace("__DEPS__", deps).replace("__JV__", str(v.get("javav", 21)))
 
 
@@ -186,6 +193,7 @@ def props(key, v):
         "fabric_api_version=" + v["fapi"],
         "malilib_version=" + v["malilib"],
         "litematica_version=" + v["litematica"],
+        "modmenu_version=" + v.get("modmenu", ""),
         "maven_group=com.customblockhighlight",
         "archives_base_name=custom-block-highlight",
         "",
@@ -226,20 +234,54 @@ def prepare(key):
     return outdir
 
 
-def gradle_cmd():
+def ensure_gradle(ver):
+    """Download & extract a Gradle distribution into SCRATCH/.tools if needed; returns gradle executable."""
+    import urllib.request, zipfile
+    tools = os.path.join(SCRATCH, ".tools")
+    gdir = os.path.join(tools, "gradle-" + ver)
+    if not os.path.isdir(gdir):
+        os.makedirs(tools, exist_ok=True)
+        zpath = os.path.join(tools, "gradle-" + ver + "-bin.zip")
+        url = "https://services.gradle.org/distributions/gradle-" + ver + "-bin.zip"
+        if not os.path.exists(zpath):
+            print("downloading", url)
+            urllib.request.urlretrieve(url, zpath)
+        with zipfile.ZipFile(zpath) as z:
+            z.extractall(tools)
+        os.remove(zpath)
+    exe = os.path.join(gdir, "bin", "gradle.bat" if os.name == "nt" else "gradle")
+    if os.name != "nt":
+        os.chmod(exe, 0o755)
+    return exe
+
+
+def gradle_cmd(v):
     env = os.environ.copy()
     explicit = os.environ.get("CBH_GRADLE")
     if explicit:
         cmd = [explicit]
+    elif v.get("gradle"):
+        cmd = [ensure_gradle(v["gradle"])]
     elif os.name == "nt" and os.path.exists(r"D:\gradle\gradle-9.8.2\bin\gradle.bat"):
         cmd = [r"D:\gradle\gradle-9.8.2\bin\gradle.bat"]
     else:
         cmd = [shutil.which("gradle") or "gradle"]
-    win_java = r"D:\Program Files\Eclipse Adoptium\jdk-27.0.0.35-hotspot"
-    if os.name == "nt" and os.path.isdir(win_java) and not env.get("CBH_JAVA_HOME"):
-        env["JAVA_HOME"] = win_java
-    elif env.get("CBH_JAVA_HOME"):
-        env["JAVA_HOME"] = env["CBH_JAVA_HOME"]
+    win_java_new = r"D:\Program Files\Eclipse Adoptium\jdk-27.0.0.35-hotspot"
+    win_java_old = r"D:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"
+    if v.get("gradle"):
+        if env.get("CBH_JAVA_17"):
+            env["JAVA_HOME"] = env["CBH_JAVA_17"]
+        elif os.name == "nt" and os.path.isdir(win_java_old):
+            env["JAVA_HOME"] = win_java_old
+        elif env.get("JAVA_HOME_17_X64"):
+            env["JAVA_HOME"] = env["JAVA_HOME_17_X64"]
+    else:
+        if env.get("CBH_JAVA_HOME"):
+            env["JAVA_HOME"] = env["CBH_JAVA_HOME"]
+        elif env.get("CBH_JAVA_25"):
+            env["JAVA_HOME"] = env["CBH_JAVA_25"]
+        elif os.name == "nt" and os.path.isdir(win_java_new):
+            env["JAVA_HOME"] = win_java_new
     if os.name == "nt" and env.get("JAVA_HOME"):
         env["PATH"] = os.path.dirname(cmd[0]) + os.pathsep + os.path.join(env["JAVA_HOME"], "bin") + os.pathsep + env.get("PATH", "")
     return cmd, env
@@ -248,7 +290,7 @@ def gradle_cmd():
 if __name__ == "__main__":
     key = sys.argv[1]
     outdir = prepare(key)
-    cmd, env = gradle_cmd()
+    cmd, env = gradle_cmd(VERSIONS[key])
     smoke = os.environ.get("CBH_SMOKE") == "1"
     tasks = ["build", "runClient"] if smoke else ["build"]
     extra = [] if smoke else ["--console=plain", "-x", "test"]
