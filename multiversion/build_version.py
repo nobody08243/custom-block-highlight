@@ -218,7 +218,7 @@ def prepare(key):
     fm = os.path.join(srcmain, "resources", "fabric.mod.json")
     j = json.load(open(fm, encoding="utf-8"))
     j["depends"]["minecraft"] = v["mcdep"]
-    j["depends"]["fabricloader"] = ">=0.18.0"
+    j["depends"]["fabricloader"] = v.get("loaderdep", ">=0.18.0")
     j["depends"]["java"] = ">=%d" % v.get("javav", 21)
     if os.environ.get("CBH_SMOKE") == "1":
         open_cfg, open_picker, close = SMOKE_OPEN[smoke_group(v)]
