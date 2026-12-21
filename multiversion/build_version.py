@@ -294,11 +294,26 @@ if __name__ == "__main__":
     smoke = os.environ.get("CBH_SMOKE") == "1"
     tasks = ["build", "runClient"] if smoke else ["build"]
     extra = [] if smoke else ["--console=plain", "-x", "test"]
-    p = subprocess.run(cmd + tasks + extra, cwd=outdir, env=env, capture_output=True)
-    out = (p.stdout + p.stderr).decode("utf-8", "replace")
+    if smoke:
+        env["PYTHONUNBUFFERED"] = "1"
+        proc = subprocess.Popen(cmd + tasks + extra, cwd=outdir, env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        chunks = []
+        for raw in iter(proc.stdout.readline, b""):
+            line = raw.decode("utf-8", "replace")
+            chunks.append(line)
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        proc.wait()
+        out = "".join(chunks)
+        rc = proc.returncode
+    else:
+        p = subprocess.run(cmd + tasks + extra, cwd=outdir, env=env, capture_output=True)
+        out = (p.stdout + p.stderr).decode("utf-8", "replace")
+        rc = p.returncode
     log = os.path.join(SCRATCH, key + ("-smoke.log" if smoke else ".log"))
     open(log, "w", encoding="utf-8").write(out)
-    print("exit", p.returncode, "dir", outdir)
+    print("exit", rc, "dir", outdir)
     lines = [l for l in out.splitlines() if ("error:" in l or "错误" in l or "BUILD" in l or "FAILURE" in l or "Could not" in l or "A problem" in l or "CBH-SMOKE" in l or "> " in l or "Exception" in l)]
     print("\n".join(lines[-60:]))
     if smoke and "[CBH-SMOKE] OK" not in out:
