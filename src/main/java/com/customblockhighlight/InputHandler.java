@@ -10,6 +10,7 @@ public class InputHandler implements IKeybindProvider {
 	private static final InputHandler INSTANCE = new InputHandler();
 	private static final List<IHotkey> HOTKEYS = List.of(
 			Configs.Generic.ENABLED,
+			Configs.Generic.SHOW_HIGHLIGHT,
 			Configs.Generic.OPEN_GUI,
 			Configs.Generic.ADD_LOOKING_BLOCK,
 			Configs.Generic.RESET_SCAN

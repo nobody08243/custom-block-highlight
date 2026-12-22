@@ -110,5 +110,9 @@
   "customblockhighlight.config.generic.name.validateIntervalTicks": "Validation interval (ticks)",
   "customblockhighlight.config.generic.prettyName.validateIntervalTicks": "Validation interval (ticks)",
   "customblockhighlight.hud.recorded": "Recorded: %d",
-  "customblockhighlight.hud.unscanned": "Unscanned chunks %d"
+  "customblockhighlight.hud.unscanned": "Unscanned chunks %d",
+  "customblockhighlight.hud.unscanned_entry": "Chunk %d, %d -> Block %d, %d",
+  "customblockhighlight.config.generic.name.showHighlight": "Show highlight",
+  "customblockhighlight.config.generic.prettyName.showHighlight": "Show highlight",
+  "customblockhighlight.config.generic.comment.showHighlight": "Only toggles the block highlight boxes in the world.\nScanning, validation, recorded count and HUD keep running;\nturning it back on restores highlights immediately without rescanning."
 }

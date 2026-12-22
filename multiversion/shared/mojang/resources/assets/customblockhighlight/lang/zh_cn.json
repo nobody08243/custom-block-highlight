@@ -110,5 +110,9 @@
   "customblockhighlight.config.generic.name.validateIntervalTicks": "校验间隔 (tick)",
   "customblockhighlight.config.generic.prettyName.validateIntervalTicks": "校验间隔 (tick)",
   "customblockhighlight.hud.recorded": "已记录: %d",
-  "customblockhighlight.hud.unscanned": "未扫描区块 %d"
+  "customblockhighlight.hud.unscanned": "未扫描区块 %d",
+  "customblockhighlight.hud.unscanned_entry": "区块 %d, %d → 方块 %d, %d",
+  "customblockhighlight.config.generic.name.showHighlight": "显示高亮",
+  "customblockhighlight.config.generic.prettyName.showHighlight": "显示高亮",
+  "customblockhighlight.config.generic.comment.showHighlight": "只控制世界里的方块高亮框是否显示。\n关掉后扫描、校验、已记录和 HUD 都继续运行，\n重新打开立即恢复，不需要重新扫描。可绑定热键随时切换。"
 }

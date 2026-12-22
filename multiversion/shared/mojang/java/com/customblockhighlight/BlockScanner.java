@@ -72,6 +72,10 @@ public final class BlockScanner {
 	private static boolean largeHitsDirty;
 	private static int largeRenderDist = 8;
 	private static long lastLargePublishNs;
+	private static List<SelectionSource.Box> lastBoxes = List.of();
+	private static List<int[]> unscannedPosCache = List.of();
+	private static long unscannedPosCacheNs;
+	private static int unscannedPosCachePcx, unscannedPosCachePcz, unscannedPosCacheRem = -1;
 
 	private static final class LongList {
 		long[] a = new long[16];
@@ -146,6 +150,104 @@ public final class BlockScanner {
 			return largeBuilt ? largePending.size() : 0;
 		}
 		return (int) Math.max(0L, chunksTotal - chunksDone);
+	}
+
+	/**
+	 * 最近的若干个未扫描区块坐标（区块坐标 cx,cz），供右上角像投影一样标注位置。
+	 * 只在玩家周围 64 区块窗口里找（缓存 0.4 秒），避免遍历整个超大选区。
+	 */
+	public static List<int[]> nearestUnscannedChunks(Minecraft client, int max) {
+		if (client == null || client.player == null || max <= 0) {
+			return List.of();
+		}
+		int remaining = unscannedChunks();
+		if (remaining <= 0) {
+			return List.of();
+		}
+		int pcx = Math.floorDiv((int) Math.floor(client.player.getX()), 16);
+		int pcz = Math.floorDiv((int) Math.floor(client.player.getZ()), 16);
+		long now = System.nanoTime();
+		if (remaining == unscannedPosCacheRem && pcx == unscannedPosCachePcx && pcz == unscannedPosCachePcz
+				&& now - unscannedPosCacheNs < 400_000_000L) {
+			return unscannedPosCache;
+		}
+		double[] bestD = new double[max];
+		int[] bestX = new int[max];
+		int[] bestZ = new int[max];
+		int n = 0;
+		double fx = client.player.getX();
+		double fz = client.player.getZ();
+		List<SelectionSource.Box> boxes = lastBoxes;
+		if (!boxes.isEmpty()) {
+			final int radius = 64;
+			for (int bi = 0; bi < boxes.size(); bi++) {
+				SelectionSource.Box b = boxes.get(bi);
+				int minCx = Math.max(b.min().getX() >> 4, pcx - radius);
+				int maxCx = Math.min(b.max().getX() >> 4, pcx + radius);
+				int minCz = Math.max(b.min().getZ() >> 4, pcz - radius);
+				int maxCz = Math.min(b.max().getZ() >> 4, pcz + radius);
+				for (int cx = minCx; cx <= maxCx; cx++) {
+					for (int cz = minCz; cz <= maxCz; cz++) {
+						long key = chunkKey(bi, cx, cz);
+						if (largeModeActive) {
+							if (!largeBuilt || !largePending.contains(key)) {
+								continue;
+							}
+						} else if (doneChunks.contains(key)) {
+							continue;
+						}
+						double dx = ((cx << 4) + 8) - fx;
+						double dz = ((cz << 4) + 8) - fz;
+						double d = dx * dx + dz * dz;
+						boolean dup = false;
+						for (int j = 0; j < n; j++) {
+							if (bestX[j] == cx && bestZ[j] == cz) {
+								dup = true;
+								break;
+							}
+						}
+						if (dup) {
+							continue;
+						}
+						if (n < max) {
+							bestX[n] = cx;
+							bestZ[n] = cz;
+							bestD[n] = d;
+							n++;
+						} else if (d < bestD[n - 1]) {
+							bestX[n - 1] = cx;
+							bestZ[n - 1] = cz;
+							bestD[n - 1] = d;
+						} else {
+							continue;
+						}
+						int idx = n - 1;
+						while (idx > 0 && bestD[idx] < bestD[idx - 1]) {
+							double td = bestD[idx];
+							bestD[idx] = bestD[idx - 1];
+							bestD[idx - 1] = td;
+							int tx = bestX[idx];
+							bestX[idx] = bestX[idx - 1];
+							bestX[idx - 1] = tx;
+							int tz = bestZ[idx];
+							bestZ[idx] = bestZ[idx - 1];
+							bestZ[idx - 1] = tz;
+							idx--;
+						}
+					}
+				}
+			}
+		}
+		List<int[]> out = new ArrayList<>(n);
+		for (int i = 0; i < n; i++) {
+			out.add(new int[]{bestX[i], bestZ[i]});
+		}
+		unscannedPosCache = out;
+		unscannedPosCacheNs = now;
+		unscannedPosCachePcx = pcx;
+		unscannedPosCachePcz = pcz;
+		unscannedPosCacheRem = remaining;
+		return out;
 	}
 
 	/** 扫描进度百分比 0~100。 */
@@ -233,6 +335,8 @@ public final class BlockScanner {
 		validateKeys = null;
 		validatePos = 0;
 		validateTickCounter = 0;
+		unscannedPosCacheRem = -1;
+		unscannedPosCache = List.of();
 		playerEdits.clear();
 		editTick = 0;
 	}
@@ -314,6 +418,7 @@ public final class BlockScanner {
 		}
 
 		SelectionSource.Result sel = SelectionSource.current();
+		lastBoxes = sel.boxes();
 		String detail = sel.detail();
 		if (sel.kind() == SelectionSource.Kind.NONE || sel.boxes().isEmpty()) {
 			clear(detail);

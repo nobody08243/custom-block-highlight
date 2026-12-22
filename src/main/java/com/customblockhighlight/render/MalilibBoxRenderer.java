@@ -3,6 +3,7 @@ package com.customblockhighlight.render;
 import java.util.List;
 import java.util.function.Supplier;
 
+import com.customblockhighlight.Configs;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 
@@ -39,7 +40,7 @@ public final class MalilibBoxRenderer implements IRenderer {
 
 	@Override
 	public void onRenderWorldLast(Matrix4f modelView, Matrix4f projection) {
-		if (failed) {
+		if (failed || !Configs.Generic.SHOW_HIGHLIGHT.getBooleanValue()) {
 			return;
 		}
 		List<RenderBox> list = boxes.boxes();

@@ -28,6 +28,9 @@ public final class ConfigDefaults {
 	public static final boolean LARGE_SELECTION_MODE = false;
 	public static final boolean SCAN_WATERLOGGED = false;
 	public static final boolean SHOW_HUD = true;
+	/** 世界里的方块高亮框开关：关掉只隐藏高亮，不清扫描进度。 */
+	public static final boolean SHOW_HIGHLIGHT = true;
+	public static final String KEY_TOGGLE_HIGHLIGHT = "";
 
 	// ------------------------------------------------------------------
 	// 数值默认值与范围

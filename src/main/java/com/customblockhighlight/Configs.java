@@ -56,6 +56,9 @@ public class Configs implements IConfigHandler {
 		/** Show the bottom-right coordinate / status HUD. */
 		public static final ConfigBoolean SHOW_HUD = new ConfigBoolean(
 				"showHud", ConfigDefaults.SHOW_HUD).apply(GENERIC_KEY);
+		/** 世界里的方块高亮框开关：只隐藏高亮，不清扫描进度；可绑热键切换。 */
+		public static final ConfigBooleanHotkeyed SHOW_HIGHLIGHT = new ConfigBooleanHotkeyed(
+				"showHighlight", ConfigDefaults.SHOW_HIGHLIGHT, ConfigDefaults.KEY_TOGGLE_HIGHLIGHT).apply(GENERIC_KEY);
 		/** HUD 中显示方块 ID 还是本地化名称。 */
 		public static final ConfigOptionList HUD_NAME_MODE = new ConfigOptionList(
 				"hudNameMode", ConfigDefaults.HUD_NAME_MODE).apply(GENERIC_KEY);
@@ -95,6 +98,7 @@ public class Configs implements IConfigHandler {
 				INCREMENTAL_SCAN,
 				LARGE_SELECTION_MODE,
 				SHOW_HUD,
+				SHOW_HIGHLIGHT,
 				HUD_NAME_MODE,
 				WATER_SCAN,
 				LAVA_SCAN,
