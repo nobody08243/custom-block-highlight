@@ -227,9 +227,7 @@ public final class BlockScanner {
 		}
 
 		SelectionSource.Result sel = SelectionSource.current();
-		String detail = LinkFocus.active()
-				? Lang.t("customblockhighlight.status.link_prefix", LinkFocus.size(), LinkFocus.label()) + " · " + sel.detail()
-				: sel.detail();
+		String detail = sel.detail();
 		if (sel.kind() == SelectionSource.Kind.NONE || sel.boxes().isEmpty()) {
 			clear(detail);
 			return;

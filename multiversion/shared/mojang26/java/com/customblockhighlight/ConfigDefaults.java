@@ -54,7 +54,7 @@ public final class ConfigDefaults {
 			"minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:ancient_debris";
 	public static final HudNameMode HUD_NAME_MODE = HudNameMode.ID;
 	public static final LiquidScanMode LIQUID_SCAN_MODE = LiquidScanMode.OFF;
-	public static final ScanMode SCAN_MODE = ScanMode.AUTO;
+	public static final ScanMode SCAN_MODE = ScanMode.PLAYER;
 
 	// ------------------------------------------------------------------
 	// 扫描器内部调参（不暴露在配置界面里）

@@ -5,8 +5,6 @@ import fi.dy.masa.malilib.util.StringUtils;
 
 /** 扫描范围来源选择。 */
 public enum ScanMode implements IConfigOptionListEntry {
-	/** 自动：有投影选区只扫选区；没有选区扫玩家周围。 */
-	AUTO("auto", "customblockhighlight.config.generic.value.scanMode.auto"),
 	/** 只用投影选区，没有选区就不扫。 */
 	SELECTION("selection", "customblockhighlight.config.generic.value.scanMode.selection"),
 	/** 只扫玩家周围。 */
@@ -52,6 +50,6 @@ public enum ScanMode implements IConfigOptionListEntry {
 				return mode;
 			}
 		}
-		return AUTO;
+		return PLAYER;
 	}
 }

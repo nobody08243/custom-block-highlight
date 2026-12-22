@@ -48,13 +48,13 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 ### Three selection sources
 | Mode | Description |
 |---|---|
-| **Litematica selection (priority)** | In Auto mode, when Litematica is installed and has a valid selection, only the inside of the selection is scanned; if there is no usable selection (not created or corners incomplete) it falls back to scanning around the player. In "Selection only" mode an invalid selection scans nothing and does not fall back. |
-| **Around the player** | When there is no Litematica selection, scan a cube around the player with adjustable radius (8–384 blocks). |
+| **Litematica selection** | When scan mode is "Selection", only the inside of the Litematica selection is scanned; if there is no selection or corners are incomplete it shows a message and scans nothing. |
+| **Around the player** | When scan mode is "Around player", ignores the Litematica selection and scans a cube around the player with adjustable radius (8–384 blocks). |
 | **Litematica Area Analysis linkage** | Left-click block entries in Litematica's material list (multi-select). The mod reads world region files to decode the coordinates, lists them in the bottom-right HUD and highlights them through walls; prompts are drawn on top of Litematica's GUI. Linked blocks are also added to the target block list (so they appear in the picker screen where you can recolor or delete them), and they are removed automatically when you re-select a different Litematica area. |
 
 ### See-through rendering
 - Per-block colors (default translucent cyan, 10 preset colors cycling); boxes slightly expand when you are very close to avoid near-plane clipping.
-- **Huge selections**: scans per-chunk inside a dynamic window around the player (loaded chunks only, nearest first, window follows the player as they move instead of sorting the whole selection); resumable; HUD shows scan progress and hit count.
+- **Huge selections**: scans per-chunk inside a dynamic window around the player (loaded chunks only, nearest first, window follows the player as they move instead of sorting the whole selection); resumable; HUD shows simple status (scanning/done) without percentages.
 - **Rendering path (Iris / Sodium compatible)**: uses MaLiLib's `RenderContext` in world-last stage, the same path as Litematica's own overlay boxes.
 - Chunk-section culling, incremental scan cache, and a per-tick cell + time budget keep large scans smooth. With incremental scan on, highlighted blocks are validated every tick, so a broken/replaced block disappears immediately without rescanning the area.
 - **When disabled** (master toggle off) the mod stops scanning, reads no region/selection files and renders nothing — zero background work. It is **off by default on first install**.
@@ -95,7 +95,7 @@ In the MaLiLib config screen (open via Mod Menu → Custom Block Highlight → C
 
 | Option | Default | Description |
 |---|---|---|
-| `scanMode` | Auto | Auto (selection first) / Selection only / Player only |
+| `scanMode` | Around player | Selection / Around player |
 | `playerScanRadius` | 32 | 8–384 |
 | `maxHits` | 48 | 1–800 |
 | `maxDistance` | 64 | 0–2048, 0 = unlimited |
