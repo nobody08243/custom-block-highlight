@@ -48,6 +48,11 @@ public final class ConfigDefaults {
 	public static final int SCAN_SPEED_MIN = 1;
 	public static final int SCAN_SPEED_MAX = 20;
 
+	/** 校验间隔（tick）：每隔多少 tick 校验一次已高亮方块是否还在。 */
+	public static final int VALIDATE_INTERVAL_TICKS = 10;
+	public static final int VALIDATE_INTERVAL_TICKS_MIN = 1;
+	public static final int VALIDATE_INTERVAL_TICKS_MAX = 100;
+
 	// ------------------------------------------------------------------
 	// 字符串 / 颜色 / 枚举默认值
 	// ------------------------------------------------------------------

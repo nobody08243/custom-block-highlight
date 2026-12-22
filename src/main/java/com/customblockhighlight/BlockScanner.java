@@ -93,6 +93,7 @@ public final class BlockScanner {
 	private static int editTick;
 	private static long[] validateKeys;
 	private static int validatePos;
+	private static int validateTickCounter;
 	private static final Identifier WATER_ID = Identifier.withDefaultNamespace("water");
 	private static final Identifier LAVA_ID = Identifier.withDefaultNamespace("lava");
 	private static String lastSelKey = "";
@@ -139,8 +140,11 @@ public final class BlockScanner {
 		return complete;
 	}
 
-	/** 还没扫到的区块数量（右上角提示用）。 */
+	/** 还没扫到的区块数量（右上角提示用）：大选区模式取持久队列剩余数，普通模式取总区块数-已处理。 */
 	public static int unscannedChunks() {
+		if (largeModeActive) {
+			return largeBuilt ? largePending.size() : 0;
+		}
 		return (int) Math.max(0L, chunksTotal - chunksDone);
 	}
 
@@ -228,6 +232,7 @@ public final class BlockScanner {
 		recorded = 0;
 		validateKeys = null;
 		validatePos = 0;
+		validateTickCounter = 0;
 		playerEdits.clear();
 		editTick = 0;
 	}
@@ -1329,10 +1334,6 @@ public final class BlockScanner {
 	 * 区块卸载、其它原因导致方块变化）都不会减少。
 	 */
 	public static void validateHits(Minecraft client) {
-		if (largeModeActive) {
-			// 大选区优化模式：和投影一样相信扫描结果，不做实时校验
-			return;
-		}
 		editTick++;
 		if (!playerEdits.isEmpty()) {
 			Iterator<Map.Entry<Long, Integer>> it = playerEdits.entrySet().iterator();
@@ -1343,6 +1344,20 @@ public final class BlockScanner {
 				}
 			}
 		}
+		if (largeModeActive && !complete) {
+			// 大选区优化模式：扫描还没结束时不校验
+			return;
+		}
+		int interval = Configs.Generic.VALIDATE_INTERVAL_TICKS.getIntegerValue();
+		if (interval < 1) {
+			interval = 1;
+		} else if (interval > 100) {
+			interval = 100;
+		}
+		if (++validateTickCounter < interval) {
+			return;
+		}
+		validateTickCounter = 0;
 		if (client.level == null || (hits.isEmpty() && found.isEmpty())) {
 			return;
 		}
@@ -1453,7 +1468,11 @@ public final class BlockScanner {
 			}
 		}
 		if (changed) {
-			publish();
+			if (largeModeActive) {
+				publishLarge();
+			} else {
+				publish();
+			}
 		}
 	}
 

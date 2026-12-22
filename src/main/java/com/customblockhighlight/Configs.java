@@ -69,6 +69,10 @@ public class Configs implements IConfigHandler {
 		public static final ConfigInteger SCAN_SPEED = new ConfigInteger(
 				"scanSpeed", ConfigDefaults.SCAN_SPEED,
 				ConfigDefaults.SCAN_SPEED_MIN, ConfigDefaults.SCAN_SPEED_MAX).apply(GENERIC_KEY);
+		/** 校验间隔（tick）：每隔多少 tick 校验一次已高亮方块是否还在。 */
+		public static final ConfigInteger VALIDATE_INTERVAL_TICKS = new ConfigInteger(
+				"validateIntervalTicks", ConfigDefaults.VALIDATE_INTERVAL_TICKS,
+				ConfigDefaults.VALIDATE_INTERVAL_TICKS_MIN, ConfigDefaults.VALIDATE_INTERVAL_TICKS_MAX).apply(GENERIC_KEY);
 		public static final ConfigColor HIGHLIGHT_COLOR = new ConfigColor(
 				"highlightColor", ConfigDefaults.HIGHLIGHT_COLOR).apply(GENERIC_KEY);
 		public static final ConfigHotkey RESET_SCAN = new ConfigHotkey(
@@ -95,6 +99,7 @@ public class Configs implements IConfigHandler {
 				WATER_SCAN,
 				LAVA_SCAN,
 				SCAN_SPEED,
+				VALIDATE_INTERVAL_TICKS,
 				HIGHLIGHT_COLOR,
 				RESET_SCAN,
 				OPEN_GUI,

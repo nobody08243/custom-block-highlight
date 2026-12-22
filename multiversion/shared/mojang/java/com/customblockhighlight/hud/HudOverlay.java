@@ -41,8 +41,9 @@ public final class HudOverlay {
 	private HudOverlay() {
 	}
 
-	/** 统一入口：画右下角 HUD。 */
+	// 统一入口：画右上角未扫描提示与右下角 HUD。
 	public static void renderAll(GuiGraphics graphics, net.minecraft.client.DeltaTracker delta) {
+		UnscannedOverlay.render(graphics);
 		render(graphics, delta);
 	}
 
@@ -71,6 +72,8 @@ public final class HudOverlay {
 
 		texts.add(clip(font, Lang.t("customblockhighlight.hud.head", hits.size(), BlockScanner.status()), capW));
 		colors.add(COLOR_HEAD);
+		texts.add(clip(font, Lang.t("customblockhighlight.hud.recorded", BlockScanner.recordedCount()), capW));
+		colors.add(COLOR_RECORDED);
 		for (int i = 0; i < shown; i++) {
 			texts.add(clipLine(font, hits.get(i), capW));
 			colors.add(COLOR_LINE);
