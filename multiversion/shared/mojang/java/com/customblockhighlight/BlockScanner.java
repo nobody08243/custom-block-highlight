@@ -297,7 +297,10 @@ public final class BlockScanner {
 				+ "|dist=" + Configs.Generic.MAX_DISTANCE.getIntegerValue()
 				+ "|r=" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue()
 				+ "|mode=" + Configs.Generic.SCAN_MODE.getStringValue()
-				+ "|range=" + RangeFilter.version();
+				+ "|range=" + RangeFilter.version()
+				+ "|world=" + (Minecraft.getInstance().level == null ? "null"
+						: System.identityHashCode(Minecraft.getInstance().level) + ":"
+								+ Minecraft.getInstance().level.dimension());
 	}
 
 	/** 该方块是否属于玩家“标记”的目标（目标列表、或显式开启的水/岩浆检测）。含水检测的额外命中不算。 */
