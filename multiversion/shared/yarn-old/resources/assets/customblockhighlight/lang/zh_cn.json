@@ -51,7 +51,7 @@
   "customblockhighlight.config.generic.comment.enabled": "总开关。默认关闭，开启后才会扫描、高亮并在右下角显示状态/坐标；可绑定热键随时开关。关闭时不扫描、不读任何文件、不渲染。",
   "customblockhighlight.config.generic.name.scanMode": "扫描范围",
   "customblockhighlight.config.generic.prettyName.scanMode": "扫描范围",
-  "customblockhighlight.config.generic.comment.scanMode": "扫描哪里：自动(选区优先)=有投影选区只扫选区，没有选区扫玩家周围；仅投影选区=只认投影选区，没有就不扫；仅玩家周围=忽略投影选区，总是扫玩家周围。",
+  "customblockhighlight.config.generic.comment.scanMode": "扫描哪里：自动=有可用的投影选区就只扫选区，没有可用选区（未设置、未安装投影或选区角点没设全）时自动扫玩家周围；仅投影选区=只认投影选区，没有/无效就不扫；仅玩家周围=忽略投影选区，总是扫玩家周围。",
   "customblockhighlight.config.generic.name.playerScanRadius": "玩家扫描半径",
   "customblockhighlight.config.generic.prettyName.playerScanRadius": "玩家扫描半径",
   "customblockhighlight.config.generic.comment.playerScanRadius": "扫玩家周围时以玩家为中心取立方体的半径（格）。范围 8~384。实际显示仍受“最大显示距离”限制。",

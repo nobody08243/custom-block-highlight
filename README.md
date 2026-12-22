@@ -48,7 +48,7 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 ### Three selection sources
 | Mode | Description |
 |---|---|
-| **Litematica selection (priority)** | When Litematica is installed and has a selection, only the inside of the selection is scanned. If corners are incomplete it won't fall back to scanning outside the selection (HUD shows "invalid selection"). |
+| **Litematica selection (priority)** | In Auto mode, when Litematica is installed and has a valid selection, only the inside of the selection is scanned; if there is no usable selection (not created or corners incomplete) it falls back to scanning around the player. In "Selection only" mode an invalid selection scans nothing and does not fall back. |
 | **Around the player** | When there is no Litematica selection, scan a cube around the player with adjustable radius (8–384 blocks). |
 | **Litematica Area Analysis linkage** | Left-click block entries in Litematica's material list (multi-select). The mod reads world region files to decode the coordinates, lists them in the bottom-right HUD and highlights them through walls; prompts are drawn on top of Litematica's GUI. Linked blocks are also added to the target block list (so they appear in the picker screen where you can recolor or delete them), and they are removed automatically when you re-select a different Litematica area. |
 

@@ -13,8 +13,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 扫描范围来源：只用投影(Litematica)选区，没有选区时才扫描玩家周围。
- * 只要 Litematica 有选区，就只扫选区内部（选区角点没设全也不回退到玩家周围，避免高亮到选区外）。
+ * 扫描范围来源：自动模式优先用有效的投影(Litematica)选区，没有可用选区（未安装/未创建/角点没设全）时回退扫描玩家周围。
+ * 仅投影选区模式下，选区无效就不扫描，不回退到玩家周围。
  */
 public final class SelectionSource {
 	public record Box(BlockPos min, BlockPos max) {
@@ -43,14 +43,15 @@ public final class SelectionSource {
 			if (!lita.boxes().isEmpty()) {
 				return new Result(Kind.LITEMATICA, lita.boxes(), Lang.t("customblockhighlight.sel.litematica", lita.boxes().size()));
 			}
-			if (lita.selectionExists()) {
-				// 有选区时只扫选区：角点没设全就不扫，不回退到玩家周围
-				return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.sel.invalid", lita.error()));
-			}
 			if (mode == ScanMode.SELECTION) {
+				if (lita.selectionExists()) {
+					// 仅投影选区模式：选区存在但角点没设全，不回退到玩家周围
+					return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.sel.invalid", lita.error()));
+				}
 				String err = lastLitematicaError.isEmpty() ? Lang.t("customblockhighlight.sel.not_ready") : lastLitematicaError;
 				return new Result(Kind.NONE, List.of(), Lang.t("customblockhighlight.sel.no_selection", err));
 			}
+			// 自动模式：没有可用选区（未安装/未创建/选区角点没设全）→ 自动回退扫描玩家周围
 		}
 		Minecraft client = Minecraft.getInstance();
 		Player player = client.player;

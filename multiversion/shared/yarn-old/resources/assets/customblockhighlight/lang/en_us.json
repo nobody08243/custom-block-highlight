@@ -51,7 +51,7 @@
   "customblockhighlight.config.generic.comment.enabled": "Master switch. Off by default — turn it on to start scanning, highlighting and showing the bottom-right HUD. Can be toggled with a hotkey. When off: no scanning, no file reads, no rendering.",
   "customblockhighlight.config.generic.name.scanMode": "Scan mode",
   "customblockhighlight.config.generic.prettyName.scanMode": "Scan mode",
-  "customblockhighlight.config.generic.comment.scanMode": "Where to scan: Auto (selection first) = the Litematica selection if one exists, otherwise around the player; Selection only = ignore the player range; Player only = ignore the Litematica selection.",
+  "customblockhighlight.config.generic.comment.scanMode": "Where to scan: Auto = scan the Litematica selection when it is valid, otherwise (no selection / Litematica absent / corners incomplete) automatically scan around the player; Selection only = only the Litematica selection, scan nothing if missing/invalid; Player only = ignore the Litematica selection and always scan around the player.",
   "customblockhighlight.config.generic.name.playerScanRadius": "Player scan radius",
   "customblockhighlight.config.generic.prettyName.playerScanRadius": "Player scan radius",
   "customblockhighlight.config.generic.comment.playerScanRadius": "Half-size (blocks) of the cube scanned around the player in player scan mode. Range 8–384. Display is still limited by Max distance.",
