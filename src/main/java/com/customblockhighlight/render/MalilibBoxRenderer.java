@@ -34,6 +34,7 @@ public final class MalilibBoxRenderer implements IRenderer {
 
 	private final ThroughWallRenderer boxes;
 	private boolean failed;
+	private boolean outlineFailed;
 
 	public MalilibBoxRenderer(ThroughWallRenderer boxes) {
 		this.boxes = boxes;
@@ -98,29 +99,34 @@ public final class MalilibBoxRenderer implements IRenderer {
 				}
 			}
 
-			if (doOutline) {
-				RenderContext ctx = new RenderContext(PROFILER, MaLiLibPipelines.POSITION_COLOR_LINES_TRANSLUCENT_NO_DEPTH_NO_CULL);
+			if (doOutline && !outlineFailed) {
 				try {
-					BufferBuilder builder = ctx.getBuilder();
-					for (RenderBox box : list) {
-						int argb = box.argb();
-						float r = ((argb >> 16) & 0xFF) / 255f;
-						float g = ((argb >> 8) & 0xFF) / 255f;
-						float b = (argb & 0xFF) / 255f;
-						double expand = expandFor(box, cam) + 0.001;
-						RenderUtils.drawBlockBoundingBoxOutlinesBatchedLines(box.pos(), cam,
-								new Color4f(r, g, b, 0.9f), expand, outlineWidth, builder);
-					}
-					MeshData mesh = builder.build();
-					if (mesh != null) {
-						try {
-							ctx.draw(mesh, false, false);
-						} finally {
-							mesh.close();
+					RenderContext ctx = new RenderContext(PROFILER, MaLiLibPipelines.POSITION_COLOR_LINES_TRANSLUCENT_NO_DEPTH_NO_CULL);
+					try {
+						BufferBuilder builder = ctx.getBuilder();
+						for (RenderBox box : list) {
+							int argb = box.argb();
+							float r = ((argb >> 16) & 0xFF) / 255f;
+							float g = ((argb >> 8) & 0xFF) / 255f;
+							float b = (argb & 0xFF) / 255f;
+							double expand = expandFor(box, cam) + 0.001;
+							RenderUtils.drawBlockBoundingBoxOutlinesBatchedLines(box.pos(), cam,
+									new Color4f(r, g, b, 0.9f), expand, outlineWidth, builder);
 						}
+						MeshData mesh = builder.build();
+						if (mesh != null) {
+							try {
+								ctx.draw(mesh, false, false);
+							} finally {
+								mesh.close();
+							}
+						}
+					} finally {
+						ctx.close();
 					}
-				} finally {
-					ctx.close();
+				} catch (Throwable t) {
+					outlineFailed = true;
+					System.err.println("[customblockhighlight] outline render disabled after error: " + t);
 				}
 			}
 		} catch (Throwable t) {
