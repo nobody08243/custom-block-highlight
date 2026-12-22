@@ -19,7 +19,6 @@ import com.customblockhighlight.compat.BlockCompat;
 /**
  * 右下角 HUD：
  *   第一行「透视 数量 | 扫描状态」
- *   第二行「已记录: N」——已记录（扫到过、且未被挖掉/替换）的标记方块总数，不随玩家远离而减少
  *   下面最多 8 行 方块名称 x,y,z
  * hudNameMode 配置决定方块显示为 ID（minecraft:xxx）还是本地化名称（如 草方块）。
  * 面板宽度有上限（不超过屏幕宽度的 42%，最多 260 像素），文字过长时截断加省略号，
@@ -42,9 +41,8 @@ public final class HudOverlay {
 	private HudOverlay() {
 	}
 
-	/** 统一入口：同时画右上角未扫描提示与右下角 HUD。 */
+	/** 统一入口：画右下角 HUD。 */
 	public static void renderAll(DrawContext graphics) {
-		UnscannedOverlay.render(graphics);
 		render(graphics);
 	}
 
@@ -73,8 +71,6 @@ public final class HudOverlay {
 
 		texts.add(clip(font, Lang.t("customblockhighlight.hud.head", hits.size(), BlockScanner.status()), capW));
 		colors.add(COLOR_HEAD);
-		texts.add(Lang.t("customblockhighlight.hud.recorded", BlockScanner.recordedCount()));
-		colors.add(COLOR_RECORDED);
 		for (int i = 0; i < shown; i++) {
 			texts.add(clipLine(font, hits.get(i), capW));
 			colors.add(COLOR_LINE);

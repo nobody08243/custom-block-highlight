@@ -16,6 +16,10 @@ repositories {
 		content { includeGroupAndSubgroups("fi.dy.masa") }
 	}
 	maven { url = "https://maven.fallenbreath.me/releases" }
+	maven {
+		url = "https://maven.terraformersmc.com/releases"
+		content { includeGroup("com.terraformersmc") }
+	}
 	maven { url = "https://jitpack.io" }
 }
 
@@ -26,6 +30,7 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version_out}:${project.malilib_version}"
 	modCompileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version_out}:${project.litematica_version}"
+	modCompileOnly "com.terraformersmc:modmenu:17.0.1"
 }
 
 processResources {

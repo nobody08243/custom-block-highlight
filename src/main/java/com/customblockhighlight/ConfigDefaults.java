@@ -13,8 +13,8 @@ public final class ConfigDefaults {
 	// ------------------------------------------------------------------
 	// 热键默认值 —— 全部留空（未绑定）
 	// ------------------------------------------------------------------
-	public static final String KEY_ENABLED = "";
-	public static final String KEY_OPEN_GUI = "";
+	public static final String KEY_ENABLED = "F9";
+	public static final String KEY_OPEN_GUI = "F10";
 	public static final String KEY_ADD_LOOKING_BLOCK = "";
 	public static final String KEY_RESET_SCAN = "";
 

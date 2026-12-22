@@ -26,7 +26,7 @@
   "customblockhighlight.msg.link_added": "透视联动(共%d种，已加入目标方块): %s",
   "customblockhighlight.msg.link_removed": "已取消联动(剩%d种): %s",
   "customblockhighlight.msg.link_cleared": "已取消透视联动",
-  "customblockhighlight.status.scanning": "%s · 扫%d%% · 未扫区块%d · 命中%d · 跳过%d",
+  "customblockhighlight.status.scanning": "%1$s · 扫%2$d%% · 命中%4$d",
   "customblockhighlight.status.near_full": "%s · 近距已满 %d · 继续扫更远…",
   "customblockhighlight.status.done": "%s · 完成 %d",
   "customblockhighlight.status.link_prefix": "联动%d种 %s",
@@ -105,7 +105,5 @@
   "customblockhighlight.config.generic.value.scanMode.auto": "自动(选区优先)",
   "customblockhighlight.config.generic.value.scanMode.selection": "仅投影选区",
   "customblockhighlight.config.generic.value.scanMode.player": "仅玩家周围",
-  "customblockhighlight.msg.link_selection_changed": "选区已更换，联动添加的方块已自动移除",
-  "customblockhighlight.hud.unscanned": "未扫描区块 %d · 已扫 %d%%",
-  "customblockhighlight.hud.recorded": "已记录: %d"
+  "customblockhighlight.msg.link_selection_changed": "选区已更换，联动添加的方块已自动移除"
 }

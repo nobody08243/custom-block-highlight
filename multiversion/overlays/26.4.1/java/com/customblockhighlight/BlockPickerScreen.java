@@ -340,7 +340,7 @@ public class BlockPickerScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
 		double mouseX = event.x();
 		double mouseY = event.y();
-		if (event.button() != 0) {
+		if (!event.isLeftMouse()) {
 			return super.mouseClicked(event, doubled);
 		}
 

@@ -15,7 +15,8 @@ Author: **nobody08243 & AI** · License: MIT · Client-only
 Every file below is the **same mod version 2.5.9** with the same features; only the Minecraft version adapter differs.
 Download the jar for your Minecraft version and drop it into `.minecraft/mods/`.
 
-**Required for every version:** Fabric Loader (1.20.x: ≥ 0.15.0; 1.21+: ≥ 0.18.0), **Fabric API**, **MaLiLib** (version in the table — 1.20.1–1.20.4 use MaLiLib alpha builds, they work fine), **Mod Menu** (模组菜单).  
+**Required for every version:** Fabric Loader (1.20.x: ≥ 0.15.0; 1.21+: ≥ 0.18.0), **Fabric API**, **MaLiLib** (version in the table — 1.20.1–1.20.4 use MaLiLib alpha builds, they work fine).  
+**Optional (same as Litematica):** **Mod Menu** (模组菜单) — only adds a "Config" button in the mod list; the mod works fine without it (press `F10` by default to open the config screen).  
 **Optional:** **Litematica** (version in the table) — only needed for reading Litematica selections and the "Area Analysis" linkage; on 1.20.1–1.20.6 the mod loads fine without it.  
 All 15 builds are attached to the [v2.5.9 all-versions release](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9) (one page, every version visible); the Releases page also has 9 version-specific releases (10 total, all on page 1).
 
@@ -53,7 +54,7 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 
 ### See-through rendering
 - Per-block colors (default translucent cyan, 10 preset colors cycling); boxes slightly expand when you are very close to avoid near-plane clipping.
-- **Huge selections**: above 262,144 chunk columns it switches to a streaming per-chunk scan (starts from the corner nearest the player, resumable); HUD shows `scan N% · unscanned chunks N · hits N`.
+- **Huge selections**: scans per-chunk inside a dynamic window around the player (loaded chunks only, nearest first, window follows the player as they move instead of sorting the whole selection); resumable; HUD shows scan progress and hit count.
 - **Rendering path (Iris / Sodium compatible)**: uses MaLiLib's `RenderContext` in world-last stage, the same path as Litematica's own overlay boxes.
 - Chunk-section culling, incremental scan cache, and a per-tick cell + time budget keep large scans smooth. With incremental scan on, highlighted blocks are validated every tick, so a broken/replaced block disappears immediately without rescanning the area.
 - **When disabled** (master toggle off) the mod stops scanning, reads no region/selection files and renders nothing — zero background work. It is **off by default on first install**.
@@ -72,20 +73,21 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 
 ## Installation
 
-1. Install Fabric Loader (≥ 0.18.0), **Fabric API**, **MaLiLib** (tested with 0.27.20) and **Mod Menu** (模组菜单) — Mod Menu gives you the mod list entry and the config button for this mod.
-2. Optional: **Litematica** (tested with 0.26.16) for reading selections and the Area Analysis linkage.
+1. Install Fabric Loader (≥ 0.18.0), **Fabric API** and **MaLiLib** (tested with 0.27.20).
+2. Optional: **Mod Menu** (模组菜单) — adds a "Config" button in the mod list; without it you can still open the config screen with `F10` by default.
+3. Optional: **Litematica** (tested with 0.26.16) for reading selections and the Area Analysis linkage.
 3. Download `custom-block-highlight-<version>.jar` from [Releases](https://github.com/nobody08243/custom-block-highlight/releases) and put it into `mods/`.
 
 > Requires Java 21+. Client-side only; not needed on servers.
 
-## Keybinds (all unbound by default — bind your own)
+## Keybinds (default: toggle `F9`, open config `F10`; others unbound)
 
-In the MaLiLib config screen (open via Mod Menu → Custom Block Highlight → Config, or bind `openGui`):
+In the MaLiLib config screen (open via Mod Menu → Custom Block Highlight → Config, or press `F10` by default):
 
 | Option | Action |
 |---|---|
-| `enabled` | Master toggle (hotkey toggle supported). **Disabled by default on first install** |
-| `openGui` | Open this mod's config screen |
+| `enabled` (default `F9`) | Master toggle (hotkey toggle supported). **Disabled by default on first install** |
+| `openGui` (default `F10`) | Open this mod's config screen |
 | `addLookingBlock` | Add the block you are looking at to the target list |
 | `resetScan` | Clear scan cache and force a fresh scan |
 
@@ -109,7 +111,7 @@ Internal scan tuning (volume, budgets, etc.) lives in `ConfigDefaults.java`.
 
 ## Mod compatibility
 
-- **No gameplay changes**: client-side, read-only; no blocks/items/packets registered, no Mixins, no world writes (region files are only read), only writes its own config file.
+- **No gameplay changes**: client-side, read-only; no blocks/items/packets registered, no world writes (region files are only read), only writes its own config file. On 1.21.11 only there is one client-side read-only Mixin that observes the player's own dig/place actions without changing gameplay; other builds have no Mixins.
 - **Sodium / Sodium Extra**: uses its own small RenderPass independent of chunk rendering, coexists normally.
 - **Iris / Oculus shaders**: rendering uses MaLiLib's `RenderContext` + world-last renderer, the exact same path Litematica / MiniHUD use, so it works with shaderpacks and Sodium.
 - **Litematica**: selections read through its public API via reflection; Area Analysis linkage uses public `GuiMaterialList` / `MaterialListEntry` classes and is skipped automatically when Litematica is absent.

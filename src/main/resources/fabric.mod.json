@@ -12,6 +12,9 @@
 	"entrypoints": {
 		"client": [
 			"com.customblockhighlight.CustomBlockHighlightClient"
+		],
+		"modmenu": [
+			"com.customblockhighlight.compat.ModMenuEntry"
 		]
 	},
 	"mixins": [

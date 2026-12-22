@@ -21,6 +21,7 @@ NEWLOOM_DEPS = """dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version_out}:${project.malilib_version}"
     compileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version_out}:${project.litematica_version}"
+    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     compileOnly "org.lwjgl:lwjgl-glfw:3.4.1"
 }"""
 
@@ -116,7 +117,6 @@ public final class SmokeTest implements ClientModInitializer {
 			"com.customblockhighlight.Targets",
 			"com.customblockhighlight.compat.BlockCompat",
 			"com.customblockhighlight.hud.HudOverlay",
-			"com.customblockhighlight.hud.UnscannedOverlay",
 			"com.customblockhighlight.render.MalilibBoxRenderer",
 			"com.customblockhighlight.render.ThroughWallRenderer"
 		};
@@ -292,7 +292,12 @@ if __name__ == "__main__":
     outdir = prepare(key)
     cmd, env = gradle_cmd(VERSIONS[key])
     smoke = os.environ.get("CBH_SMOKE") == "1"
-    tasks = ["build", "runClient"] if smoke else ["build"]
+    if smoke:
+        tasks = ["build", "runClient"]
+    elif VERSIONS[key]["group"] in ("mojang26", "mojang262", "yarn-1.20"):
+        tasks = ["build"]
+    else:
+        tasks = ["remapJar"]
     extra = [] if smoke else ["--console=plain", "-x", "test"]
     if smoke:
         env["PYTHONUNBUFFERED"] = "1"
