@@ -76,6 +76,11 @@ public final class BlockScanner {
 	private static List<int[]> unscannedPosCache = List.of();
 	private static long unscannedPosCacheNs;
 	private static int unscannedPosCachePcx, unscannedPosCachePcz, unscannedPosCacheRem = -1;
+	private static int lastRangeVersion = -1;
+	private static Set<Identifier> lastTargetIds;
+	private static String lastTgtKeyBase = "";
+	private static Object lastLevelRef;
+	private static Object lastDimKey;
 
 	private static final class LongList {
 		long[] a = new long[16];
@@ -291,7 +296,8 @@ public final class BlockScanner {
 				+ "|hits=" + Configs.Generic.MAX_HITS.getIntegerValue()
 				+ "|dist=" + Configs.Generic.MAX_DISTANCE.getIntegerValue()
 				+ "|r=" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue()
-				+ "|mode=" + Configs.Generic.SCAN_MODE.getStringValue();
+				+ "|mode=" + Configs.Generic.SCAN_MODE.getStringValue()
+				+ "|range=" + RangeFilter.version();
 	}
 
 	/** 该方块是否属于玩家“标记”的目标（目标列表、或显式开启的水/岩浆检测）。含水检测的额外命中不算。 */
@@ -377,6 +383,59 @@ public final class BlockScanner {
 		status = Lang.t("customblockhighlight.status.reset");
 	}
 
+	/** 离开世界/回标题时调用：清空旧世界记录，下次进入重新扫描。 */
+	public static void onWorldUnloaded() {
+		if (lastLevelRef == null && lastDimKey == null && found.isEmpty() && hits.isEmpty()) {
+			return;
+		}
+		resetProgress();
+		lastLevelRef = null;
+		lastDimKey = null;
+		lastTargetIds = null;
+		lastSelKey = "";
+		lastTgtKey = "";
+		lastTgtKeyBase = "";
+	}
+
+	/** 从目标列表移除某方块后，立刻清掉它的命中与已记录数量，不重扫其它方块。 */
+	private static void removeBlockResultsInternal(Block block) {
+		if (block == null) {
+			return;
+		}
+		Identifier id = idOf(block);
+		boolean changed = false;
+		int removed = 0;
+		Iterator<Map.Entry<Long, Block>> it = found.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<Long, Block> e = it.next();
+			if (e.getValue() == block) {
+				it.remove();
+				removed++;
+				changed = true;
+			}
+		}
+		if (removed > 0) {
+			recorded = Math.max(0, recorded - removed);
+		}
+		if (changed) {
+			if (!hits.isEmpty()) {
+				List<Hit> kept = new ArrayList<>(hits.size());
+				for (Hit h : hits) {
+					if (!id.equals(h.blockId())) {
+						kept.add(h);
+					}
+				}
+				hits = kept.isEmpty() ? List.of() : Collections.unmodifiableList(kept);
+				hitsVersion++;
+			}
+			if (largeModeActive) {
+				publishLarge();
+			} else if (!LinkFocus.active()) {
+				publish();
+			}
+		}
+	}
+
 	/** 玩家挖掘或使用物品时由 mixin 调用：记录被操作的坐标，validateHits 确认方块真变了才扣已记录数量。 */
 	public static void onPlayerEdit(BlockPos pos) {
 		if (pos == null) {
@@ -397,7 +456,28 @@ public final class BlockScanner {
 			clear(Lang.t("customblockhighlight.status.no_world"));
 			return;
 		}
+		// 切换维度 / 重新进入世界（ClientLevel 实例或维度变了）：自动清空旧世界扫描记录
+		Object dimKey = client.level.dimension();
+		if (lastLevelRef != null && (lastLevelRef != client.level || !java.util.Objects.equals(lastDimKey, dimKey))) {
+			resetProgress();
+		}
+		lastLevelRef = client.level;
+		lastDimKey = dimKey;
 		refreshStamp = stamp();
+		px = client.player.getX();
+		py = client.player.getY();
+		pz = client.player.getZ();
+		// 渲染范围（显示过滤）变了：只重新发布显示列表，不重扫、不清已记录
+		if (lastRangeVersion != RangeFilter.version()) {
+			lastRangeVersion = RangeFilter.version();
+			if (!LinkFocus.active()) {
+				if (largeModeActive && largeBuilt) {
+					publishLarge();
+				} else if (!found.isEmpty()) {
+					publish();
+				}
+			}
+		}
 
 		boolean waterloggedMode = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
 		int waterMode = liquidMode(Configs.Generic.WATER_SCAN);
@@ -427,10 +507,18 @@ public final class BlockScanner {
 
 		// 与「分析选区」联动时：直接读存档 region 文件拿坐标，不再重新扫描
 		if (LinkFocus.active() && RegionFileSearch.tick(client, sel)) {
-			hits = RegionFileSearch.hits(Configs.Generic.MAX_HITS.getIntegerValue());
+			List<Hit> raw = RegionFileSearch.hits(Configs.Generic.MAX_HITS.getIntegerValue());
+			List<Hit> filtered = new ArrayList<>(raw.size());
+			for (Hit h : raw) {
+				if (RangeFilter.contains(h.pos())) {
+					filtered.add(h);
+				}
+			}
+			hits = filtered.isEmpty() ? List.of() : Collections.unmodifiableList(filtered);
 			int rev = RegionFileSearch.hitsRevision();
-			if (rev != lastLinkHitsRevision) {
+			if (rev != lastLinkHitsRevision || lastRangeVersion != RangeFilter.version()) {
 				lastLinkHitsRevision = rev;
+				lastRangeVersion = RangeFilter.version();
 				hitsVersion++;
 			}
 			status = RegionFileSearch.status(detail);
@@ -445,10 +533,17 @@ public final class BlockScanner {
 		largeModeActive = largeMode;
 
 		String sk = playerMode ? "player|" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue() : keyOf(sel);
-		String tk = tv + "|" + lv + "|wl=" + waterloggedMode + "|w=" + waterMode + "|l=" + lavaMode + "|large=" + largeMode;
-		if (!sk.equals(lastSelKey) || !tk.equals(lastTgtKey)) {
+		String tkBase = "wl=" + waterloggedMode + "|w=" + waterMode + "|l=" + lavaMode + "|large=" + largeMode;
+		String tk = tv + "|" + lv + "|" + tkBase;
+		// 只删除目标方块（不涉及添加/改选区/改其它配置）：直接清理该方块的命中与已记录，不整片重扫
+		Set<Identifier> curIds = LinkFocus.active() ? null : new java.util.HashSet<>(Targets.colorMap().keySet());
+		boolean removalOnly = curIds != null && lastTargetIds != null
+				&& curIds.size() < lastTargetIds.size() && lastTargetIds.containsAll(curIds)
+				&& sk.equals(lastSelKey) && tkBase.equals(lastTgtKeyBase);
+		if (!sk.equals(lastSelKey) || (!removalOnly && !tk.equals(lastTgtKey))) {
 			lastSelKey = sk;
 			lastTgtKey = tk;
+			lastTgtKeyBase = tkBase;
 			clearFound();
 			doneSections.clear();
 			doneChunks.clear();
@@ -460,7 +555,16 @@ public final class BlockScanner {
 			chunksDone = 0;
 			sectionsTotal = estimateSections(sel);
 			chunksTotal = estimateChunks(sel);
+		} else if (removalOnly) {
+			for (Identifier rid : lastTargetIds) {
+				if (!curIds.contains(rid)) {
+					BlockCompat.blockOptional(rid).ifPresent(BlockScanner::removeBlockResultsInternal);
+				}
+			}
+			lastTgtKey = tk;
+			lastTgtKeyBase = tkBase;
 		}
+		lastTargetIds = curIds;
 
 		if (largeMode) {
 			largeModeActive = true;
@@ -988,10 +1092,16 @@ public final class BlockScanner {
 				}
 				for (int i = 0; i < l.n; i++) {
 					long pkey = l.a[i];
+					int bx = BlockPos.getX(pkey);
+					int by = BlockPos.getY(pkey);
+					int bz = BlockPos.getZ(pkey);
+					if (!RangeFilter.contains(bx, by, bz)) {
+						continue;
+					}
 					if (maxDist > 0) {
-						double dx = BlockPos.getX(pkey) + 0.5 - px;
-						double dy = BlockPos.getY(pkey) + 0.5 - py;
-						double dz = BlockPos.getZ(pkey) + 0.5 - pz;
+						double dx = bx + 0.5 - px;
+						double dy = by + 0.5 - py;
+						double dz = bz + 0.5 - pz;
 						if (dx * dx + dy * dy + dz * dz > maxDistSq) {
 							continue;
 						}
@@ -1345,13 +1455,25 @@ public final class BlockScanner {
 		int i = 0;
 		double fx = px, fy = py, fz = pz;
 		for (Long k : found.keySet()) {
+			int bx = BlockPos.getX(k);
+			int by = BlockPos.getY(k);
+			int bz = BlockPos.getZ(k);
+			if (!RangeFilter.contains(bx, by, bz)) {
+				continue;
+			}
 			keys[i] = k;
-			double dx = BlockPos.getX(k) + 0.5 - fx;
-			double dy = BlockPos.getY(k) + 0.5 - fy;
-			double dz = BlockPos.getZ(k) + 0.5 - fz;
+			double dx = bx + 0.5 - fx;
+			double dy = by + 0.5 - fy;
+			double dz = bz + 0.5 - fz;
 			long bits = Float.floatToRawIntBits((float) (dx * dx + dy * dy + dz * dz)) & 0xFFFFFFFFL;
 			order[i] = (bits << 32) | i;
 			i++;
+		}
+		size = i;
+		if (size == 0) {
+			hits = List.of();
+			hitsVersion++;
+			return;
 		}
 		int n = Math.min(limit, size);
 		if (size > n) {

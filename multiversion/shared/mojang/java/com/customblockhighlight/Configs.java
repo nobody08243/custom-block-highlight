@@ -78,12 +78,47 @@ public class Configs implements IConfigHandler {
 				ConfigDefaults.VALIDATE_INTERVAL_TICKS_MIN, ConfigDefaults.VALIDATE_INTERVAL_TICKS_MAX).apply(GENERIC_KEY);
 		public static final ConfigColor HIGHLIGHT_COLOR = new ConfigColor(
 				"highlightColor", ConfigDefaults.HIGHLIGHT_COLOR).apply(GENERIC_KEY);
+		/** 高亮样式（高亮设置界面）：边框+填充 / 仅边框 / 仅填充。 */
+		public static final ConfigOptionList HIGHLIGHT_STYLE = new ConfigOptionList(
+				"highlightStyle", ConfigDefaults.HIGHLIGHT_STYLE).apply(GENERIC_KEY);
+		public static final ConfigInteger HIGHLIGHT_FILL_OPACITY = new ConfigInteger(
+				"highlightFillOpacity", ConfigDefaults.HIGHLIGHT_FILL_OPACITY,
+				ConfigDefaults.HIGHLIGHT_FILL_OPACITY_MIN, ConfigDefaults.HIGHLIGHT_FILL_OPACITY_MAX).apply(GENERIC_KEY);
+		public static final ConfigInteger HIGHLIGHT_OUTLINE_WIDTH = new ConfigInteger(
+				"highlightOutlineWidth", ConfigDefaults.HIGHLIGHT_OUTLINE_WIDTH,
+				ConfigDefaults.HIGHLIGHT_OUTLINE_WIDTH_MIN, ConfigDefaults.HIGHLIGHT_OUTLINE_WIDTH_MAX).apply(GENERIC_KEY);
+		/** 渲染范围（显示过滤，渲染范围界面）：模式、轴、层/范围、跟随玩家、热键边界选择。 */
+		public static final ConfigOptionList RANGE_MODE = new ConfigOptionList(
+				"rangeMode", ConfigDefaults.RANGE_MODE).apply(GENERIC_KEY);
+		public static final ConfigOptionList RANGE_AXIS = new ConfigOptionList(
+				"rangeAxis", ConfigDefaults.RANGE_AXIS).apply(GENERIC_KEY);
+		public static final ConfigInteger RANGE_LAYER = new ConfigInteger(
+				"rangeLayer", ConfigDefaults.RANGE_LAYER,
+				ConfigDefaults.RANGE_COORD_MIN, ConfigDefaults.RANGE_COORD_MAX).apply(GENERIC_KEY);
+		public static final ConfigInteger RANGE_MIN = new ConfigInteger(
+				"rangeMin", ConfigDefaults.RANGE_MIN,
+				ConfigDefaults.RANGE_COORD_MIN, ConfigDefaults.RANGE_COORD_MAX).apply(GENERIC_KEY);
+		public static final ConfigInteger RANGE_MAX = new ConfigInteger(
+				"rangeMax", ConfigDefaults.RANGE_MAX,
+				ConfigDefaults.RANGE_COORD_MIN, ConfigDefaults.RANGE_COORD_MAX).apply(GENERIC_KEY);
+		public static final ConfigBoolean RANGE_FOLLOW_PLAYER = new ConfigBoolean(
+				"rangeFollowPlayer", ConfigDefaults.RANGE_FOLLOW_PLAYER).apply(GENERIC_KEY);
+		public static final ConfigBoolean RANGE_HOTKEY_HIGH = new ConfigBoolean(
+				"rangeHotkeyHigh", ConfigDefaults.RANGE_HOTKEY_HIGH).apply(GENERIC_KEY);
 		public static final ConfigHotkey RESET_SCAN = new ConfigHotkey(
 				"resetScan", ConfigDefaults.KEY_RESET_SCAN).apply(GENERIC_KEY);
 		public static final ConfigHotkey OPEN_GUI = new ConfigHotkey(
 				"openGui", ConfigDefaults.KEY_OPEN_GUI).apply(GENERIC_KEY);
 		public static final ConfigHotkey ADD_LOOKING_BLOCK = new ConfigHotkey(
 				"addLookingBlock", ConfigDefaults.KEY_ADD_LOOKING_BLOCK).apply(GENERIC_KEY);
+		public static final ConfigHotkey RANGE_MODE_NEXT = new ConfigHotkey(
+				"rangeModeNext", ConfigDefaults.KEY_RANGE_MODE_NEXT).apply(GENERIC_KEY);
+		public static final ConfigHotkey RANGE_LAYER_UP = new ConfigHotkey(
+				"rangeLayerUp", ConfigDefaults.KEY_RANGE_LAYER_UP).apply(GENERIC_KEY);
+		public static final ConfigHotkey RANGE_LAYER_DOWN = new ConfigHotkey(
+				"rangeLayerDown", ConfigDefaults.KEY_RANGE_LAYER_DOWN).apply(GENERIC_KEY);
+		public static final ConfigHotkey RANGE_SET_HERE = new ConfigHotkey(
+				"rangeSetHere", ConfigDefaults.KEY_RANGE_SET_HERE).apply(GENERIC_KEY);
 
 		/** 仅持久化、不在配置界面显示的项（已含水检测只在选方块界面里有开关；blockIds 仅用于旧配置迁移）。 */
 		private static final ImmutableList<IConfigBase> HIDDEN = ImmutableList.of(SCAN_WATERLOGGED, BLOCK_IDS);
@@ -105,6 +140,21 @@ public class Configs implements IConfigHandler {
 				SCAN_SPEED,
 				VALIDATE_INTERVAL_TICKS,
 				HIGHLIGHT_COLOR,
+				// 下面这些只持久化，显示在各自的独立界面里，不在主配置列表里堆着
+				HIGHLIGHT_STYLE,
+				HIGHLIGHT_FILL_OPACITY,
+				HIGHLIGHT_OUTLINE_WIDTH,
+				RANGE_MODE,
+				RANGE_AXIS,
+				RANGE_LAYER,
+				RANGE_MIN,
+				RANGE_MAX,
+				RANGE_FOLLOW_PLAYER,
+				RANGE_HOTKEY_HIGH,
+				RANGE_MODE_NEXT,
+				RANGE_LAYER_UP,
+				RANGE_LAYER_DOWN,
+				RANGE_SET_HERE,
 				RESET_SCAN,
 				OPEN_GUI,
 				ADD_LOOKING_BLOCK

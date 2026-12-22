@@ -13,7 +13,11 @@ public class InputHandler implements IKeybindProvider {
 			Configs.Generic.SHOW_HIGHLIGHT,
 			Configs.Generic.OPEN_GUI,
 			Configs.Generic.ADD_LOOKING_BLOCK,
-			Configs.Generic.RESET_SCAN
+			Configs.Generic.RESET_SCAN,
+			Configs.Generic.RANGE_MODE_NEXT,
+			Configs.Generic.RANGE_LAYER_UP,
+			Configs.Generic.RANGE_LAYER_DOWN,
+			Configs.Generic.RANGE_SET_HERE
 	);
 
 	public static InputHandler getInstance() {

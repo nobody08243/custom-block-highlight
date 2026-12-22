@@ -17,6 +17,10 @@ public final class ConfigDefaults {
 	public static final String KEY_OPEN_GUI = "F10";
 	public static final String KEY_ADD_LOOKING_BLOCK = "";
 	public static final String KEY_RESET_SCAN = "";
+	public static final String KEY_RANGE_MODE_NEXT = "";
+	public static final String KEY_RANGE_LAYER_UP = "";
+	public static final String KEY_RANGE_LAYER_DOWN = "";
+	public static final String KEY_RANGE_SET_HERE = "";
 
 	// ------------------------------------------------------------------
 	// 布尔开关默认值
@@ -55,6 +59,27 @@ public final class ConfigDefaults {
 	public static final int VALIDATE_INTERVAL_TICKS = 10;
 	public static final int VALIDATE_INTERVAL_TICKS_MIN = 1;
 	public static final int VALIDATE_INTERVAL_TICKS_MAX = 100;
+
+	// 高亮样式（在“高亮设置”界面里调）
+	public static final HighlightStyle HIGHLIGHT_STYLE = HighlightStyle.BOTH;
+	public static final int HIGHLIGHT_FILL_OPACITY = 100;
+	public static final int HIGHLIGHT_FILL_OPACITY_MIN = 0;
+	public static final int HIGHLIGHT_FILL_OPACITY_MAX = 100;
+	public static final int HIGHLIGHT_OUTLINE_WIDTH = 1;
+	public static final int HIGHLIGHT_OUTLINE_WIDTH_MIN = 1;
+	public static final int HIGHLIGHT_OUTLINE_WIDTH_MAX = 4;
+
+	// 渲染范围过滤（在“渲染范围”界面里调；只影响显示，不影响扫描）
+	public static final RangeMode RANGE_MODE = RangeMode.ALL;
+	public static final RangeAxis RANGE_AXIS = RangeAxis.Y;
+	public static final int RANGE_LAYER = 64;
+	public static final int RANGE_MIN = -64;
+	public static final int RANGE_MAX = 320;
+	public static final int RANGE_COORD_MIN = -30_000_000;
+	public static final int RANGE_COORD_MAX = 30_000_000;
+	public static final boolean RANGE_FOLLOW_PLAYER = false;
+	/** 范围模式下热键调整最高层（true）还是最低层（false）。 */
+	public static final boolean RANGE_HOTKEY_HIGH = false;
 
 	// ------------------------------------------------------------------
 	// 字符串 / 颜色 / 枚举默认值
