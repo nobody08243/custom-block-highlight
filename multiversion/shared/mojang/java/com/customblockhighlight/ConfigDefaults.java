@@ -24,6 +24,8 @@ public final class ConfigDefaults {
 	/** 第一次安装默认关闭；玩家手动开启后才开始扫描。 */
 	public static final boolean ENABLED = false;
 	public static final boolean INCREMENTAL_SCAN = true;
+	/** 大选区优化（仅投影选区生效）：实验性低开销模式，关闭实时校验、改用持久区块队列。 */
+	public static final boolean LARGE_SELECTION_MODE = false;
 	public static final boolean SCAN_WATERLOGGED = false;
 	public static final boolean SHOW_HUD = true;
 

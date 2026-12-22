@@ -102,5 +102,8 @@
   "customblockhighlight.config.generic.value.liquidScanMode.all": "源头+流动",
   "customblockhighlight.config.generic.value.scanMode.selection": "投影选区",
   "customblockhighlight.config.generic.value.scanMode.player": "玩家周围",
-  "customblockhighlight.msg.link_selection_changed": "选区已更换，联动添加的方块已自动移除"
+  "customblockhighlight.msg.link_selection_changed": "选区已更换，联动添加的方块已自动移除",
+  "customblockhighlight.config.generic.name.largeSelectionMode": "大选区优化",
+  "customblockhighlight.config.generic.prettyName.largeSelectionMode": "大选区优化",
+  "customblockhighlight.config.generic.comment.largeSelectionMode": "仅对投影选区生效（实验性）：用持久区块队列只处理已加载区块，不再每 tick 校验已高亮方块、不再重建窗口队列，适合超大选区。开启后挖掉方块高亮不会自动消失，需要重置扫描才会重扫；全部命中仍会累计保留。"
 }

@@ -102,5 +102,8 @@
   "customblockhighlight.config.generic.value.liquidScanMode.all": "Source + flowing",
   "customblockhighlight.config.generic.value.scanMode.selection": "Selection",
   "customblockhighlight.config.generic.value.scanMode.player": "Around player",
-  "customblockhighlight.msg.link_selection_changed": "Selection changed — linked blocks removed"
+  "customblockhighlight.msg.link_selection_changed": "Selection changed — linked blocks removed",
+  "customblockhighlight.config.generic.name.largeSelectionMode": "Large selection mode",
+  "customblockhighlight.config.generic.prettyName.largeSelectionMode": "Large selection mode",
+  "customblockhighlight.config.generic.comment.largeSelectionMode": "Selection mode only (experimental): uses a persistent chunk queue and only processes loaded chunks; no per-tick validation of highlighted blocks and no window rebuild, for very large selections. Broken blocks stay highlighted until you reset the scan; all hits are still accumulated."
 }

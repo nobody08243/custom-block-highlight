@@ -47,6 +47,9 @@ public class Configs implements IConfigHandler {
 				ConfigDefaults.MAX_DISTANCE_MIN, ConfigDefaults.MAX_DISTANCE_MAX).apply(GENERIC_KEY);
 		public static final ConfigBoolean INCREMENTAL_SCAN = new ConfigBoolean(
 				"incrementalScan", ConfigDefaults.INCREMENTAL_SCAN).apply(GENERIC_KEY);
+		/** 大选区优化：仅投影选区模式生效，实验性。 */
+		public static final ConfigBoolean LARGE_SELECTION_MODE = new ConfigBoolean(
+				"largeSelectionMode", ConfigDefaults.LARGE_SELECTION_MODE).apply(GENERIC_KEY);
 		/** Highlight blocks that are currently waterlogged (state true), not merely waterloggable types. */
 		public static final ConfigBoolean SCAN_WATERLOGGED = new ConfigBoolean(
 				"scanWaterlogged", ConfigDefaults.SCAN_WATERLOGGED).apply(GENERIC_KEY);
@@ -86,6 +89,7 @@ public class Configs implements IConfigHandler {
 				MAX_HITS,
 				MAX_DISTANCE,
 				INCREMENTAL_SCAN,
+				LARGE_SELECTION_MODE,
 				SHOW_HUD,
 				HUD_NAME_MODE,
 				WATER_SCAN,
