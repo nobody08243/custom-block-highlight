@@ -8,6 +8,12 @@ Minecraft **1.20 – 26.4.1** Fabric client mod (multi-version builds): see-thro
 
 Author: **nobody08243 & AI** · License: MIT · Client-only
 
+> ## ⚠️ Testing status & bug reports
+> - **Only Minecraft 1.21.11 and 26.4.1 have been tested in an actual game instance so far.** Other builds are compile-verified only (1.21.4 / 1.21.8 / 26.2 also passed the cloud headless-client startup smoke test; 26.3 / 26.4.1 cannot create a GL device in CI, so their GUI needs local testing).
+> - Found a bug? Please file a **GitHub Issue**: <https://github.com/nobody08243/custom-block-highlight/issues>
+> - Please include: Minecraft version, jar filename, Fabric API / MaLiLib / Litematica versions, steps to reproduce, and `logs/latest.log` or the crash report (screenshots welcome).
+
+
 ---
 
 ## Download (choose your Minecraft version)
@@ -116,6 +122,16 @@ Internal scan tuning (volume, budgets, etc.) lives in `ConfigDefaults.java`.
 - **Iris / Oculus shaders**: rendering uses MaLiLib's `RenderContext` + world-last renderer, the exact same path Litematica / MiniHUD use, so it works with shaderpacks and Sodium.
 - **Litematica**: selections read through its public API via reflection; Area Analysis linkage uses public `GuiMaterialList` / `MaterialListEntry` classes and is skipped automatically when Litematica is absent.
 - **MaLiLib**: config screen provided by MaLiLib; saved automatically on exit.
+
+## Bug reports
+
+Please report issues via GitHub Issues: <https://github.com/nobody08243/custom-block-highlight/issues>
+
+Please include:
+1. Minecraft version + the mod jar filename (e.g. `custom-block-highlight-2.5.9-mc1.21.11.jar`)
+2. Fabric Loader / Fabric API / MaLiLib / Litematica (optional) versions
+3. What happened, steps to reproduce, expected behaviour
+4. `logs/latest.log`, the crash report in `crash-reports/`, or screenshots
 
 ## Building from source
 

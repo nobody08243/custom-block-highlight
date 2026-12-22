@@ -1,0 +1,69 @@
+name: Bug report / 问题反馈
+description: Report a bug with Custom Block Highlight / 反馈模组问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请尽量填写完整信息，方便定位问题。Please fill in as much as possible.
+  - type: input
+    id: mc_version
+    attributes:
+      label: Minecraft version / 游戏版本
+      placeholder: "e.g. 1.21.11 / 26.4.1"
+    validations:
+      required: true
+  - type: input
+    id: mod_jar
+    attributes:
+      label: Mod jar / 使用的模组文件
+      placeholder: "e.g. custom-block-highlight-2.5.9-mc1.21.11.jar"
+    validations:
+      required: true
+  - type: input
+    id: deps
+    attributes:
+      label: Fabric Loader / Fabric API / MaLiLib / Litematica versions
+      placeholder: "e.g. loader 0.20.1, fabric-api 0.141.7+1.21.11, malilib 0.27.20, litematica 0.26.16"
+    validations:
+      required: true
+  - type: dropdown
+    id: scan_mode
+    attributes:
+      label: Scan mode / 扫描范围
+      options:
+        - Around player / 玩家周围
+        - Selection / 投影选区
+        - Not set yet / 还没设置
+    validations:
+      required: false
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened / 问题现象
+      description: Describe the bug and what you expected to happen. / 描述问题现象和期望结果。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / 日志
+      description: Paste or attach logs/latest.log, crash report, or screenshots. / 粘贴或上传 logs/latest.log、崩溃报告或截图。
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist / 检查项
+      options:
+        - label: I searched existing issues first / 我已经搜索过已有 Issue
+          required: true

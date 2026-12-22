@@ -8,6 +8,12 @@ Minecraft **1.20 – 26.4.1** 的 Fabric 客户端模组（多版本构建）：
 
 作者：**nobody08243 & AI** · 许可：MIT · 仅客户端（client-only）
 
+> ## ⚠️ 测试说明与问题反馈
+> - **目前只有 Minecraft 1.21.11 和 26.4.1 在实际游戏实例中实测过**；其它版本只验证了编译通过（1.21.4 / 1.21.8 / 26.2 额外通过了云端无头客户端启动测试；26.3 / 26.4.1 云端无法建 GL 设备，界面只能本地实测）。
+> - 遇到 bug 请在 **GitHub Issues** 反馈：<https://github.com/nobody08243/custom-block-highlight/issues>
+> - 提交时请写清：游戏版本、使用的 jar 文件名、Fabric API / MaLiLib / Litematica 版本、复现步骤，并附 `logs/latest.log` 或崩溃报告（有截图更好）。
+
+
 ---
 
 ## 下载（按你的 Minecraft 版本选择）
@@ -116,6 +122,16 @@ Minecraft **1.20 – 26.4.1** 的 Fabric 客户端模组（多版本构建）：
 - **Iris / Oculus 光影**：使用 MaLiLib `RenderContext` + world-last 渲染器（和投影/MiniHUD 同一条路径），与光影包、Sodium 兼容。
 - **Litematica**：通过官方 API 反射读取选区；分析选区联动使用 `GuiMaterialList`/`MaterialListEntry` 公开类，未安装 Litematica 时相关功能自动跳过。
 - **MaLiLib**：配置界面由 MaLiLib 提供，退出游戏自动保存。
+
+## 问题反馈
+
+请统一到 GitHub Issues 反馈：<https://github.com/nobody08243/custom-block-highlight/issues>
+
+提交时请尽量附上：
+1. Minecraft 版本 + 使用的模组 jar 文件名（例如 `custom-block-highlight-2.5.9-mc1.21.11.jar`）
+2. Fabric Loader / Fabric API / MaLiLib / Litematica（可选）版本
+3. 问题现象、复现步骤、期望结果
+4. `logs/latest.log`、`crash-reports/` 里的崩溃报告，或截图
 
 ## 从源码构建
 
