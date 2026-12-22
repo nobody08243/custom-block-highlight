@@ -151,6 +151,9 @@ public final class BlockScanner {
 
 	/** 还没扫到的区块数量（右上角提示用）：大选区模式取持久队列剩余数，普通模式取总区块数-已处理。 */
 	public static int unscannedChunks() {
+		if (Configs.Generic.SCAN_MODE.getOptionListValue() != ScanMode.SELECTION) {
+			return 0;
+		}
 		if (largeModeActive) {
 			return largeBuilt ? largePending.size() : 0;
 		}

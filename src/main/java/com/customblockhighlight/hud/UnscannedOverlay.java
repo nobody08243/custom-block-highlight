@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import com.customblockhighlight.BlockScanner;
 import com.customblockhighlight.Configs;
 import com.customblockhighlight.Lang;
+import com.customblockhighlight.ScanMode;
 
 /**
  * 右上角「未扫描区块」提示：标题显示剩余数量，下面列出最近 3 个未扫描区块的位置
@@ -26,7 +27,8 @@ public final class UnscannedOverlay {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.options.hideGui || client.screen != null
 				|| !Configs.Generic.ENABLED.getBooleanValue()
-				|| !Configs.Generic.SHOW_HUD.getBooleanValue()) {
+				|| !Configs.Generic.SHOW_HUD.getBooleanValue()
+				|| Configs.Generic.SCAN_MODE.getOptionListValue() != ScanMode.SELECTION) {
 			return;
 		}
 		int remaining = BlockScanner.unscannedChunks();

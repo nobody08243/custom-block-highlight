@@ -26,7 +26,8 @@ public class GuiConfigs extends GuiConfigsBase {
 	public void initGui() {
 		super.initGui();
 		int x = 10;
-		int y = 14;
+		// 放在配置列表下方（列表区域到 height-30 结束），不遮挡标题、搜索框和配置项
+		int y = this.height - 28;
 		ButtonGeneric picker = new ButtonGeneric(x, y, 150, 20, Lang.t("customblockhighlight.gui.picker.button"));
 		this.addButton(picker, (btn, mouseButton) -> {
 			Minecraft client = Minecraft.getInstance();
