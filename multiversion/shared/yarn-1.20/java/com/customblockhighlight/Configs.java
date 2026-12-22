@@ -52,6 +52,23 @@ public class Configs implements IConfigHandler {
 		public static final ConfigHotkey RESET_SCAN = new ConfigHotkey("resetScan", ConfigDefaults.KEY_RESET_SCAN, "customblockhighlight.config.generic.comment.resetScan", "customblockhighlight.config.generic.prettyName.resetScan");
 		public static final ConfigHotkey OPEN_GUI = new ConfigHotkey("openGui", ConfigDefaults.KEY_OPEN_GUI, "customblockhighlight.config.generic.comment.openGui", "customblockhighlight.config.generic.prettyName.openGui");
 		public static final ConfigHotkey ADD_LOOKING_BLOCK = new ConfigHotkey("addLookingBlock", ConfigDefaults.KEY_ADD_LOOKING_BLOCK, "customblockhighlight.config.generic.comment.addLookingBlock", "customblockhighlight.config.generic.prettyName.addLookingBlock");
+		public static final ConfigBoolean LARGE_SELECTION_MODE = new ConfigBoolean("largeSelectionMode", ConfigDefaults.LARGE_SELECTION_MODE, "customblockhighlight.config.generic.comment.largeSelectionMode", "customblockhighlight.config.generic.prettyName.largeSelectionMode");
+		public static final ConfigBooleanHotkeyed SHOW_HIGHLIGHT = new ConfigBooleanHotkeyed("showHighlight", ConfigDefaults.SHOW_HIGHLIGHT, "customblockhighlight.config.generic.comment.showHighlight", ConfigDefaults.KEY_TOGGLE_HIGHLIGHT, "customblockhighlight.config.generic.prettyName.showHighlight");
+		public static final ConfigInteger VALIDATE_INTERVAL_TICKS = new ConfigInteger("validateIntervalTicks", ConfigDefaults.VALIDATE_INTERVAL_TICKS, ConfigDefaults.VALIDATE_INTERVAL_TICKS_MIN, ConfigDefaults.VALIDATE_INTERVAL_TICKS_MAX, "customblockhighlight.config.generic.comment.validateIntervalTicks");
+		public static final ConfigOptionList HIGHLIGHT_STYLE = new ConfigOptionList("highlightStyle", ConfigDefaults.HIGHLIGHT_STYLE, "customblockhighlight.config.generic.comment.highlightStyle", "customblockhighlight.config.generic.prettyName.highlightStyle");
+		public static final ConfigInteger HIGHLIGHT_FILL_OPACITY = new ConfigInteger("highlightFillOpacity", ConfigDefaults.HIGHLIGHT_FILL_OPACITY, ConfigDefaults.HIGHLIGHT_FILL_OPACITY_MIN, ConfigDefaults.HIGHLIGHT_FILL_OPACITY_MAX, "customblockhighlight.config.generic.comment.highlightFillOpacity");
+		public static final ConfigInteger HIGHLIGHT_OUTLINE_WIDTH = new ConfigInteger("highlightOutlineWidth", ConfigDefaults.HIGHLIGHT_OUTLINE_WIDTH, ConfigDefaults.HIGHLIGHT_OUTLINE_WIDTH_MIN, ConfigDefaults.HIGHLIGHT_OUTLINE_WIDTH_MAX, "customblockhighlight.config.generic.comment.highlightOutlineWidth");
+		public static final ConfigOptionList RANGE_MODE = new ConfigOptionList("rangeMode", ConfigDefaults.RANGE_MODE, "customblockhighlight.config.generic.comment.rangeMode", "customblockhighlight.config.generic.prettyName.rangeMode");
+		public static final ConfigOptionList RANGE_AXIS = new ConfigOptionList("rangeAxis", ConfigDefaults.RANGE_AXIS, "customblockhighlight.config.generic.comment.rangeAxis", "customblockhighlight.config.generic.prettyName.rangeAxis");
+		public static final ConfigInteger RANGE_LAYER = new ConfigInteger("rangeLayer", ConfigDefaults.RANGE_LAYER, ConfigDefaults.RANGE_COORD_MIN, ConfigDefaults.RANGE_COORD_MAX, "customblockhighlight.config.generic.comment.rangeLayer");
+		public static final ConfigInteger RANGE_MIN = new ConfigInteger("rangeMin", ConfigDefaults.RANGE_MIN, ConfigDefaults.RANGE_COORD_MIN, ConfigDefaults.RANGE_COORD_MAX, "customblockhighlight.config.generic.comment.rangeMin");
+		public static final ConfigInteger RANGE_MAX = new ConfigInteger("rangeMax", ConfigDefaults.RANGE_MAX, ConfigDefaults.RANGE_COORD_MIN, ConfigDefaults.RANGE_COORD_MAX, "customblockhighlight.config.generic.comment.rangeMax");
+		public static final ConfigBoolean RANGE_FOLLOW_PLAYER = new ConfigBoolean("rangeFollowPlayer", ConfigDefaults.RANGE_FOLLOW_PLAYER, "customblockhighlight.config.generic.comment.rangeFollowPlayer", "customblockhighlight.config.generic.prettyName.rangeFollowPlayer");
+		public static final ConfigBoolean RANGE_HOTKEY_HIGH = new ConfigBoolean("rangeHotkeyHigh", ConfigDefaults.RANGE_HOTKEY_HIGH, "customblockhighlight.config.generic.comment.rangeHotkeyHigh", "customblockhighlight.config.generic.prettyName.rangeHotkeyHigh");
+		public static final ConfigHotkey RANGE_MODE_NEXT = new ConfigHotkey("rangeModeNext", ConfigDefaults.KEY_RANGE_MODE_NEXT, "customblockhighlight.config.generic.comment.rangeModeNext", "customblockhighlight.config.generic.prettyName.rangeModeNext");
+		public static final ConfigHotkey RANGE_LAYER_UP = new ConfigHotkey("rangeLayerUp", ConfigDefaults.KEY_RANGE_LAYER_UP, "customblockhighlight.config.generic.comment.rangeLayerUp", "customblockhighlight.config.generic.prettyName.rangeLayerUp");
+		public static final ConfigHotkey RANGE_LAYER_DOWN = new ConfigHotkey("rangeLayerDown", ConfigDefaults.KEY_RANGE_LAYER_DOWN, "customblockhighlight.config.generic.comment.rangeLayerDown", "customblockhighlight.config.generic.prettyName.rangeLayerDown");
+		public static final ConfigHotkey RANGE_SET_HERE = new ConfigHotkey("rangeSetHere", ConfigDefaults.KEY_RANGE_SET_HERE, "customblockhighlight.config.generic.comment.rangeSetHere", "customblockhighlight.config.generic.prettyName.rangeSetHere");
 
 		/** 仅持久化、不在配置界面显示的项（已含水检测只在选方块界面里有开关；blockIds 仅用于旧配置迁移）。 */
 		private static final ImmutableList<IConfigBase> HIDDEN = ImmutableList.of(SCAN_WATERLOGGED, BLOCK_IDS);
@@ -60,16 +77,32 @@ public class Configs implements IConfigHandler {
 				ENABLED,
 				SCAN_MODE,
 				PLAYER_SCAN_RADIUS,
-				// BLOCK_IDS moved to BlockPickerScreen (manual ID input)
 				MAX_HITS,
 				MAX_DISTANCE,
 				INCREMENTAL_SCAN,
+				LARGE_SELECTION_MODE,
 				SHOW_HUD,
+				SHOW_HIGHLIGHT,
 				HUD_NAME_MODE,
 				WATER_SCAN,
 				LAVA_SCAN,
 				SCAN_SPEED,
+				VALIDATE_INTERVAL_TICKS,
 				HIGHLIGHT_COLOR,
+				HIGHLIGHT_STYLE,
+				HIGHLIGHT_FILL_OPACITY,
+				HIGHLIGHT_OUTLINE_WIDTH,
+				RANGE_MODE,
+				RANGE_AXIS,
+				RANGE_LAYER,
+				RANGE_MIN,
+				RANGE_MAX,
+				RANGE_FOLLOW_PLAYER,
+				RANGE_HOTKEY_HIGH,
+				RANGE_MODE_NEXT,
+				RANGE_LAYER_UP,
+				RANGE_LAYER_DOWN,
+				RANGE_SET_HERE,
 				RESET_SCAN,
 				OPEN_GUI,
 				ADD_LOOKING_BLOCK

@@ -59,6 +59,52 @@ public final class BlockScanner {
 	private static double lastPassPz;
 	private static long[] validateKeys;
 	private static int validatePos;
+	private static int validateTickCounter;
+	private static final HashMap<Long, Integer> playerEdits = new HashMap<>();
+	private static int editTick;
+	private static final int PLAYER_EDIT_TTL_TICKS = 100;
+	// ---- 大选区优化模式 ----
+	private static final HashSet<Long> largePending = new HashSet<>();
+	private static final HashMap<Long, LongList> largeChunkHits = new HashMap<>();
+	private static boolean largeModeActive;
+	private static boolean largeBuilt;
+	private static long largePauseKey = Long.MIN_VALUE;
+	private static int largePauseSec;
+	private static int largePauseLocal;
+	private static int largeChecked;
+	private static long largeDeadline;
+	private static double largeLastPx, largeLastPz;
+	private static boolean largeHasPx;
+	private static boolean largeHitsDirty;
+	private static int largeRenderDist = 8;
+	private static long lastLargePublishNs;
+	private static List<int[]> unscannedPosCache = List.of();
+	private static long unscannedPosCacheNs;
+	private static int unscannedPosCachePcx, unscannedPosCachePcz, unscannedPosCacheRem = -1;
+	private static int lastRangeVersion = -1;
+	private static Set<Identifier> lastTargetIds;
+	private static String lastTgtKeyBase = "";
+	private static Object lastLevelRef;
+	private static Object lastDimKey;
+	private static List<SelectionSource.Box> lastBoxes = List.of();
+
+	private static long chunkKey(int bi, int cx, int cz) {
+		return (((long) (cx + (1 << 25)) & 0x3FFFFFFL) << 38)
+				| (((long) (cz + (1 << 25)) & 0x3FFFFFFL) << 12)
+				| (bi & 0xFFFL);
+	}
+
+	private static final class LongList {
+		long[] a = new long[16];
+		int n;
+
+		void add(long v) {
+			if (n == a.length) {
+				a = Arrays.copyOf(a, n * 2);
+			}
+			a[n++] = v;
+		}
+	}
 	private static final Identifier WATER_ID = Identifier.ofVanilla("water");
 	private static final Identifier LAVA_ID = Identifier.ofVanilla("lava");
 	private static String lastSelKey = "";
@@ -108,9 +154,104 @@ public final class BlockScanner {
 		return complete;
 	}
 
-	/** 还没扫到的区块数量（右上角提示用）。 */
+	/** 还没扫到的区块数量（右上角提示用，只在投影选区模式有意义）。 */
 	public static int unscannedChunks() {
+		if (Configs.Generic.SCAN_MODE.getOptionListValue() != ScanMode.SELECTION) {
+			return 0;
+		}
+		if (largeModeActive) {
+			return largeBuilt ? largePending.size() : 0;
+		}
 		return (int) Math.max(0L, chunksTotal - chunksDone);
+	}
+
+	public static List<int[]> nearestUnscannedChunks(MinecraftClient client, int max) {
+		if (client == null || client.player == null || max <= 0) {
+			return List.of();
+		}
+		int remaining = unscannedChunks();
+		if (remaining <= 0) {
+			return List.of();
+		}
+		int pcx = Math.floorDiv((int) Math.floor(client.player.getX()), 16);
+		int pcz = Math.floorDiv((int) Math.floor(client.player.getZ()), 16);
+		long now = System.nanoTime();
+		if (remaining == unscannedPosCacheRem && pcx == unscannedPosCachePcx && pcz == unscannedPosCachePcz
+				&& now - unscannedPosCacheNs < 400_000_000L) {
+			return unscannedPosCache;
+		}
+		double[] bestD = new double[max];
+		int[] bestX = new int[max];
+		int[] bestZ = new int[max];
+		int n = 0;
+		double fx = client.player.getX();
+		double fz = client.player.getZ();
+		List<SelectionSource.Box> boxes = lastBoxes;
+		if (!boxes.isEmpty() && largeModeActive && largeBuilt) {
+			final int radius = 64;
+			for (int bi = 0; bi < boxes.size(); bi++) {
+				SelectionSource.Box b = boxes.get(bi);
+				int minCx = Math.max(b.min().getX() >> 4, pcx - radius);
+				int maxCx = Math.min(b.max().getX() >> 4, pcx + radius);
+				int minCz = Math.max(b.min().getZ() >> 4, pcz - radius);
+				int maxCz = Math.min(b.max().getZ() >> 4, pcz + radius);
+				for (int cx = minCx; cx <= maxCx; cx++) {
+					for (int cz = minCz; cz <= maxCz; cz++) {
+						if (!largePending.contains(chunkKey(bi, cx, cz))) {
+							continue;
+						}
+						double dx = ((cx << 4) + 8) - fx;
+						double dz = ((cz << 4) + 8) - fz;
+						double d = dx * dx + dz * dz;
+						boolean dup = false;
+						for (int j = 0; j < n; j++) {
+							if (bestX[j] == cx && bestZ[j] == cz) {
+								dup = true;
+								break;
+							}
+						}
+						if (dup) {
+							continue;
+						}
+						if (n < max) {
+							bestX[n] = cx;
+							bestZ[n] = cz;
+							bestD[n] = d;
+							n++;
+						} else if (d < bestD[n - 1]) {
+							bestX[n - 1] = cx;
+							bestZ[n - 1] = cz;
+							bestD[n - 1] = d;
+						} else {
+							continue;
+						}
+						int idx = n - 1;
+						while (idx > 0 && bestD[idx] < bestD[idx - 1]) {
+							double td = bestD[idx];
+							bestD[idx] = bestD[idx - 1];
+							bestD[idx - 1] = td;
+							int tx = bestX[idx];
+							bestX[idx] = bestX[idx - 1];
+							bestX[idx - 1] = tx;
+							int tz = bestZ[idx];
+							bestZ[idx] = bestZ[idx - 1];
+							bestZ[idx - 1] = tz;
+							idx--;
+						}
+					}
+				}
+			}
+		}
+		List<int[]> out = new ArrayList<>(n);
+		for (int i = 0; i < n; i++) {
+			out.add(new int[]{bestX[i], bestZ[i]});
+		}
+		unscannedPosCache = out;
+		unscannedPosCacheNs = now;
+		unscannedPosCachePcx = pcx;
+		unscannedPosCachePcz = pcz;
+		unscannedPosCacheRem = remaining;
+		return out;
 	}
 
 	/** 扫描进度百分比 0~100。 */
@@ -132,7 +273,11 @@ public final class BlockScanner {
 				+ "|hits=" + Configs.Generic.MAX_HITS.getIntegerValue()
 				+ "|dist=" + Configs.Generic.MAX_DISTANCE.getIntegerValue()
 				+ "|r=" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue()
-				+ "|mode=" + Configs.Generic.SCAN_MODE.getStringValue();
+				+ "|mode=" + Configs.Generic.SCAN_MODE.getStringValue()
+				+ "|range=" + RangeFilter.version()
+				+ "|world=" + (MinecraftClient.getInstance().world == null ? "null"
+						: System.identityHashCode(MinecraftClient.getInstance().world) + ":"
+								+ MinecraftClient.getInstance().world.getRegistryKey());
 	}
 
 	/** 该方块是否属于玩家“标记”的目标（目标列表、或显式开启的水/岩浆检测）。含水检测的额外命中不算。 */
@@ -175,6 +320,24 @@ public final class BlockScanner {
 		recorded = 0;
 		validateKeys = null;
 		validatePos = 0;
+		validateTickCounter = 0;
+		unscannedPosCacheRem = -1;
+		unscannedPosCache = List.of();
+		playerEdits.clear();
+		editTick = 0;
+	}
+
+	private static void clearLarge() {
+		largePending.clear();
+		largeChunkHits.clear();
+		largeBuilt = false;
+		largePauseKey = Long.MIN_VALUE;
+		largePauseSec = 0;
+		largePauseLocal = 0;
+		largeChecked = 0;
+		largeHasPx = false;
+		largeHitsDirty = false;
+		largeModeActive = false;
 	}
 
 	public static void resetProgress() {
@@ -194,7 +357,69 @@ public final class BlockScanner {
 		cachedForBox = -1;
 		cachedNc = 0;
 		streamDirBox = -1;
+		clearLarge();
 		status = Lang.t("customblockhighlight.status.reset");
+	}
+
+	public static void onWorldUnloaded() {
+		if (lastLevelRef == null && lastDimKey == null && found.isEmpty() && hits.isEmpty()) {
+			return;
+		}
+		resetProgress();
+		lastLevelRef = null;
+		lastDimKey = null;
+		lastTargetIds = null;
+		lastSelKey = "";
+		lastTgtKey = "";
+		lastTgtKeyBase = "";
+	}
+
+	public static void onPlayerEdit(BlockPos pos) {
+		if (pos == null) {
+			return;
+		}
+		long key = BlockPos.asLong(pos.getX(), pos.getY(), pos.getZ());
+		if (found.containsKey(key)) {
+			playerEdits.put(key, editTick + PLAYER_EDIT_TTL_TICKS);
+		}
+	}
+
+	private static void removeBlockResultsInternal(Block block) {
+		if (block == null) {
+			return;
+		}
+		Identifier id = idOf(block);
+		boolean changed = false;
+		int removed = 0;
+		Iterator<Map.Entry<Long, Block>> it = found.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<Long, Block> e = it.next();
+			if (e.getValue() == block) {
+				it.remove();
+				removed++;
+				changed = true;
+			}
+		}
+		if (removed > 0) {
+			recorded = Math.max(0, recorded - removed);
+		}
+		if (changed) {
+			if (!hits.isEmpty()) {
+				List<Hit> kept = new ArrayList<>(hits.size());
+				for (Hit h : hits) {
+					if (!id.equals(h.blockId())) {
+						kept.add(h);
+					}
+				}
+				hits = kept.isEmpty() ? List.of() : Collections.unmodifiableList(kept);
+				hitsVersion++;
+			}
+			if (largeModeActive) {
+				publishLarge();
+			} else if (!LinkFocus.active()) {
+				publish();
+			}
+		}
 	}
 
 	public static void scan(MinecraftClient client) {
@@ -206,7 +431,26 @@ public final class BlockScanner {
 			clear(Lang.t("customblockhighlight.status.no_world"));
 			return;
 		}
+		Object dimKey = client.world.getRegistryKey();
+		if (lastLevelRef != null && (lastLevelRef != client.world || !java.util.Objects.equals(lastDimKey, dimKey))) {
+			resetProgress();
+		}
+		lastLevelRef = client.world;
+		lastDimKey = dimKey;
 		refreshStamp = stamp();
+		px = client.player.getX();
+		py = client.player.getY();
+		pz = client.player.getZ();
+		if (lastRangeVersion != RangeFilter.version()) {
+			lastRangeVersion = RangeFilter.version();
+			if (!LinkFocus.active()) {
+				if (largeModeActive && largeBuilt) {
+					publishLarge();
+				} else if (!found.isEmpty()) {
+					publish();
+				}
+			}
+		}
 
 		boolean waterloggedMode = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
 		int waterMode = liquidMode(Configs.Generic.WATER_SCAN);
@@ -227,6 +471,7 @@ public final class BlockScanner {
 		}
 
 		SelectionSource.Result sel = SelectionSource.current();
+		lastBoxes = sel.boxes();
 		String detail = sel.detail();
 		if (sel.kind() == SelectionSource.Kind.NONE || sel.boxes().isEmpty()) {
 			clear(detail);
@@ -235,10 +480,18 @@ public final class BlockScanner {
 
 		// 与「分析选区」联动时：直接读存档 region 文件拿坐标，不再重新扫描
 		if (LinkFocus.active() && RegionFileSearch.tick(client, sel)) {
-			hits = RegionFileSearch.hits(Configs.Generic.MAX_HITS.getIntegerValue());
+			List<Hit> raw = RegionFileSearch.hits(Configs.Generic.MAX_HITS.getIntegerValue());
+			List<Hit> filtered = new ArrayList<>(raw.size());
+			for (Hit h : raw) {
+				if (RangeFilter.contains(h.pos())) {
+					filtered.add(h);
+				}
+			}
+			hits = filtered.isEmpty() ? List.of() : Collections.unmodifiableList(filtered);
 			int rev = RegionFileSearch.hitsRevision();
-			if (rev != lastLinkHitsRevision) {
+			if (rev != lastLinkHitsRevision || lastRangeVersion != RangeFilter.version()) {
 				lastLinkHitsRevision = rev;
+				lastRangeVersion = RangeFilter.version();
 				hitsVersion++;
 			}
 			status = RegionFileSearch.status(detail);
@@ -249,6 +502,9 @@ public final class BlockScanner {
 		boolean playerMode = sel.kind() == SelectionSource.Kind.PLAYER;
 		// 玩家周围模式也使用区块节缓存：走动触发重新居心时只扫新露出来的边缘区块节
 		boolean incr = Configs.Generic.INCREMENTAL_SCAN.getBooleanValue() || playerMode;
+		boolean largeMode = Configs.Generic.LARGE_SELECTION_MODE.getBooleanValue()
+				&& sel.kind() == SelectionSource.Kind.LITEMATICA && !LinkFocus.active();
+		largeModeActive = largeMode;
 
 		if (playerMode) {
 			BlockPos c = client.player.getBlockPos();
@@ -274,10 +530,16 @@ public final class BlockScanner {
 
 		// 玩家周围模式的选区盒子随玩家移动而变，缓存不因盒子变化而清空（由 recenter 增量处理）
 		String sk = playerMode ? "player|" + Configs.Generic.PLAYER_SCAN_RADIUS.getIntegerValue() : keyOf(sel);
-		String tk = tv + "|" + lv + "|wl=" + waterloggedMode + "|w=" + waterMode + "|l=" + lavaMode;
-		if (!sk.equals(lastSelKey) || !tk.equals(lastTgtKey)) {
+		String tkBase = "wl=" + waterloggedMode + "|w=" + waterMode + "|l=" + lavaMode + "|large=" + largeMode;
+		String tk = tv + "|" + lv + "|" + tkBase;
+		Set<Identifier> curIds = LinkFocus.active() ? null : new java.util.HashSet<>(Targets.colorMap().keySet());
+		boolean removalOnly = curIds != null && lastTargetIds != null
+				&& curIds.size() < lastTargetIds.size() && lastTargetIds.containsAll(curIds)
+				&& sk.equals(lastSelKey) && tkBase.equals(lastTgtKeyBase);
+		if (!sk.equals(lastSelKey) || (!removalOnly && !tk.equals(lastTgtKey))) {
 			lastSelKey = sk;
 			lastTgtKey = tk;
+			lastTgtKeyBase = tkBase;
 			clearFound();
 			doneSections.clear();
 			rBox = 0;
@@ -290,6 +552,25 @@ public final class BlockScanner {
 			chunksTotal = estimateChunks(sel);
 			cachedForBox = -1;
 			streamDirBox = -1;
+			clearLarge();
+			largeModeActive = largeMode;
+		} else if (removalOnly) {
+			for (Identifier rid : lastTargetIds) {
+				if (!curIds.contains(rid)) {
+					BlockCompat.blockOptional(rid).ifPresent(BlockScanner::removeBlockResultsInternal);
+				}
+			}
+			lastTgtKey = tk;
+			lastTgtKeyBase = tkBase;
+		}
+		lastTargetIds = curIds;
+		if (largeMode) {
+			largeModeActive = true;
+			if (!largeBuilt) {
+				buildLargePending(sel);
+			}
+			scanLargeSelection(client, sel, detail, waterMode, lavaMode);
+			return;
 		}
 
 		// 增量扫描时（选区模式）：还有未扫描区块（超出显示距离/未加载/还没轮到）时，玩家移动 ≥8 格
@@ -329,6 +610,7 @@ public final class BlockScanner {
 		streamDirBox = -1;
 		chunksTotal = chunksDone = 0;
 		sectionsTotal = sectionsDone = 0;
+		clearLarge();
 		status = msg;
 	}
 
@@ -723,6 +1005,414 @@ public final class BlockScanner {
 		status = Lang.t("customblockhighlight.status.done", detail, hits.size());
 	}
 
+	// ---- 大选区优化模式实现（仅投影选区，实验性） ----
+
+	private static int chunkKeyBox(long k) {
+		return (int) (k & 0xFFFL);
+	}
+
+	private static int chunkKeyCx(long k) {
+		return (int) (((k >>> 38) & 0x3FFFFFFL) - (1 << 25));
+	}
+
+	private static int chunkKeyCz(long k) {
+		return (int) (((k >>> 12) & 0x3FFFFFFL) - (1 << 25));
+	}
+
+	private static long plainChunkKey(int cx, int cz) {
+		return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+	}
+
+	/** 把整个选区按区块切成待处理队列（离玩家距离不作为固定顺序，每 tick 只挑玩家附近已加载的）。 */
+	private static void buildLargePending(SelectionSource.Result sel) {
+		largePending.clear();
+		largeChunkHits.clear();
+		largePauseKey = Long.MIN_VALUE;
+		largePauseSec = 0;
+		largePauseLocal = 0;
+		for (int bi = 0; bi < sel.boxes().size(); bi++) {
+			SelectionSource.Box b = sel.boxes().get(bi);
+			int minCx = b.min().getX() >> 4;
+			int maxCx = b.max().getX() >> 4;
+			int minCz = b.min().getZ() >> 4;
+			int maxCz = b.max().getZ() >> 4;
+			for (int cx = minCx; cx <= maxCx; cx++) {
+				for (int cz = minCz; cz <= maxCz; cz++) {
+					largePending.add(chunkKey(bi, cx, cz));
+				}
+			}
+		}
+		largeBuilt = true;
+		largeHitsDirty = true;
+	}
+
+	private static void maybePublishLarge(boolean force) {
+		if (!largeHitsDirty && !force) {
+			return;
+		}
+		long now = System.nanoTime();
+		if (!force && found.size() > 400 && now - lastLargePublishNs < 200_000_000L) {
+			return;
+		}
+		publishLarge();
+	}
+
+	/** 大选区模式只从玩家附近区块的命中里挑最近的 maxHits 条显示，不遍历整个 found。 */
+	private static void publishLarge() {
+		lastLargePublishNs = System.nanoTime();
+		int limit = Configs.Generic.MAX_HITS.getIntegerValue();
+		int maxDist = Configs.Generic.MAX_DISTANCE.getIntegerValue();
+		double maxDistSq = maxDist > 0 ? (double) maxDist * maxDist : 0.0;
+		int rc = maxDist > 0
+				? Math.max(1, Math.min(largeRenderDist + 1, (maxDist + 15) / 16 + 2))
+				: largeRenderDist + 1;
+		int pcx = Math.floorDiv((int) Math.floor(px), 16);
+		int pcz = Math.floorDiv((int) Math.floor(pz), 16);
+		LongList buf = new LongList();
+		for (int cx = pcx - rc; cx <= pcx + rc; cx++) {
+			for (int cz = pcz - rc; cz <= pcz + rc; cz++) {
+				LongList l = largeChunkHits.get(plainChunkKey(cx, cz));
+				if (l == null) {
+					continue;
+				}
+				for (int i = 0; i < l.n; i++) {
+					long pkey = l.a[i];
+					int bx = BlockPos.unpackLongX(pkey);
+					int by = BlockPos.unpackLongY(pkey);
+					int bz = BlockPos.unpackLongZ(pkey);
+					if (!RangeFilter.contains(bx, by, bz)) {
+						continue;
+					}
+					if (maxDist > 0) {
+						double dx = bx + 0.5 - px;
+						double dy = by + 0.5 - py;
+						double dz = bz + 0.5 - pz;
+						if (dx * dx + dy * dy + dz * dz > maxDistSq) {
+							continue;
+						}
+					}
+					buf.add(pkey);
+				}
+			}
+		}
+		int size = buf.n;
+		if (size == 0) {
+			hits = List.of();
+			hitsVersion++;
+			largeLastPx = px;
+			largeLastPz = pz;
+			largeHasPx = true;
+			largeHitsDirty = false;
+			return;
+		}
+		long[] keys = new long[size];
+		long[] order = new long[size];
+		for (int i = 0; i < size; i++) {
+			long k = buf.a[i];
+			keys[i] = k;
+			double dx = BlockPos.unpackLongX(k) + 0.5 - px;
+			double dy = BlockPos.unpackLongY(k) + 0.5 - py;
+			double dz = BlockPos.unpackLongZ(k) + 0.5 - pz;
+			long bits = Float.floatToRawIntBits((float) (dx * dx + dy * dy + dz * dz)) & 0xFFFFFFFFL;
+			order[i] = (bits << 32) | i;
+		}
+		int n = Math.min(limit, size);
+		if (size > n) {
+			selectSmallest(order, 0, size - 1, n - 1);
+			Arrays.sort(order, 0, n);
+		} else {
+			Arrays.sort(order);
+		}
+		List<Hit> list = new ArrayList<>(n);
+		for (int j = 0; j < n; j++) {
+			long k = keys[(int) order[j]];
+			Block b = found.get(k);
+			if (b == null) {
+				continue;
+			}
+			list.add(new Hit(new BlockPos(BlockPos.unpackLongX(k), BlockPos.unpackLongY(k), BlockPos.unpackLongZ(k)), idOf(b)));
+		}
+		hits = Collections.unmodifiableList(list);
+		hitsVersion++;
+		largeLastPx = px;
+		largeLastPz = pz;
+		largeHasPx = true;
+		largeHitsDirty = false;
+	}
+
+	/**
+	 * 扫描一个区块在选区内的所有方块（不按最大显示距离逐方块剔除，整块扫完从 pending 移除）。
+	 * 返回 true=区块扫完；false=预算用完，暂停位置存进 largePause*，下 tick 继续。
+	 */
+	private static boolean processLargeChunk(MinecraftClient client, SelectionSource.Result sel, int bi, int cx, int cz,
+			long key, int waterMode, int lavaMode, int maxCheck) {
+		ClientWorld level = client.world;
+		List<SelectionSource.Box> boxes = sel.boxes();
+		if (level == null || bi < 0 || bi >= boxes.size()) {
+			return true;
+		}
+		SelectionSource.Box box = boxes.get(bi);
+		final int minX = box.min().getX();
+		final int minY = box.min().getY();
+		final int minZ = box.min().getZ();
+		final int maxX = box.max().getX();
+		final int maxY = box.max().getY();
+		final int maxZ = box.max().getZ();
+		final int baseX = cx << 4;
+		final int baseZ = cz << 4;
+		final int x0 = Math.max(minX, baseX);
+		final int x1 = Math.min(maxX, baseX + 15);
+		final int z0 = Math.max(minZ, baseZ);
+		final int z1 = Math.min(maxZ, baseZ + 15);
+		if (x0 > x1 || z0 > z1) {
+			return true;
+		}
+		WorldChunk chunk = level.getChunk(cx, cz);
+		ChunkSection[] sections = chunk.getSectionArray();
+		final boolean wlMode = Configs.Generic.SCAN_WATERLOGGED.getBooleanValue();
+		final boolean hasTargets = !targets.isEmpty();
+		final boolean anyLiquid = waterMode != 0 || lavaMode != 0;
+		final int minSectionY = level.getBottomY() >> 4;
+		int startSi = (key == largePauseKey) ? largePauseSec : 0;
+		int startLocal = (key == largePauseKey) ? largePauseLocal : 0;
+		if (startSi < 0) {
+			startSi = 0;
+		}
+		for (int si = startSi; si < sections.length; si++) {
+			int secMinY = (minSectionY + si) << 4;
+			if (secMinY > maxY) {
+				break;
+			}
+			int secMaxY = secMinY + 15;
+			if (secMaxY < minY) {
+				continue;
+			}
+			ChunkSection section = sections[si];
+			if (section == null || section.isEmpty()) {
+				continue;
+			}
+			boolean hasT;
+			try {
+				hasT = section.hasAny(st -> (hasTargets && targets.contains(st.getBlock()))
+						|| (wlMode && BlockCompat.isWaterlogged(st))
+						|| (anyLiquid && matchesLiquid(st, waterMode, lavaMode)));
+			} catch (Throwable ex) {
+				hasT = true;
+			}
+			if (!hasT) {
+				continue;
+			}
+			PalettedContainer<BlockState> container = section.getBlockStateContainer();
+			int y0 = Math.max(minY, secMinY);
+			int y1 = Math.min(maxY, secMaxY);
+			int nx = x1 - x0 + 1;
+			int nz = z1 - z0 + 1;
+			int total = nx * nz * (y1 - y0 + 1);
+			int local = (si == startSi && startLocal > 0 && startLocal < total) ? startLocal : 0;
+			int wyStart = y0 + local / (nx * nz);
+			int rem = local % (nx * nz);
+			int wzFrom = z0 + rem / nx;
+			int wxFrom = x0 + rem % nx;
+			for (int wy = wyStart; wy <= y1; wy++) {
+				int ly = wy - secMinY;
+				for (int wz = wzFrom; wz <= z1; wz++) {
+					int lz = wz - baseZ;
+					int wx0 = (wy == wyStart && wz == wzFrom) ? wxFrom : x0;
+					for (int wx = wx0; wx <= x1; wx++) {
+						if (largeChecked >= maxCheck || ((largeChecked & 511) == 0 && System.nanoTime() >= largeDeadline)) {
+							largePauseKey = key;
+							largePauseSec = si;
+							largePauseLocal = local;
+							return false;
+						}
+						largeChecked++;
+						local++;
+						BlockState state = container.get(wx - baseX, ly, lz);
+						Block block = state.getBlock();
+						boolean match = hasTargets && targets.contains(block);
+						if (!match && wlMode && BlockCompat.isWaterlogged(state)) {
+							match = true;
+						}
+						if (!match && anyLiquid && matchesLiquid(state, waterMode, lavaMode)) {
+							match = true;
+						}
+						if (match) {
+							long pkey = BlockPos.asLong(wx, wy, wz);
+							Block prev = found.put(pkey, block);
+							if (prev == null) {
+								if (isMarkedBlock(block)) {
+									recorded++;
+								}
+								largeChunkHits.computeIfAbsent(plainChunkKey(cx, cz), k -> new LongList()).add(pkey);
+								largeHitsDirty = true;
+							}
+						}
+					}
+				}
+				wzFrom = z0;
+				wxFrom = x0;
+			}
+		}
+		return true;
+	}
+
+	private static boolean chunkFullyLoaded(ClientWorld level, int cx, int cz) {
+		return level.isChunkLoaded(cx, cz);
+	}
+
+	private static void scanLargeSelection(MinecraftClient client, SelectionSource.Result sel, String detail,
+			int waterMode, int lavaMode) {
+		ClientWorld level = client.world;
+		if (level == null || client.player == null) {
+			return;
+		}
+		px = client.player.getX();
+		py = client.player.getY();
+		pz = client.player.getZ();
+		boolean moved = !largeHasPx;
+		if (!moved) {
+			double dx = px - largeLastPx;
+			double dz = pz - largeLastPz;
+			moved = dx * dx + dz * dz >= 64.0;
+		}
+		if (moved) {
+			largeHitsDirty = true;
+		}
+		int renderDist = 8;
+		try {
+			renderDist = client.options.getClampedViewDistance();
+		} catch (Throwable ignored) {
+		}
+		largeRenderDist = Math.max(2, renderDist) + 1;
+
+		if (largePending.isEmpty()) {
+			complete = true;
+			if (largeHitsDirty || moved) {
+				publishLarge();
+			}
+			status = Lang.t("customblockhighlight.status.done", detail);
+			return;
+		}
+		complete = false;
+
+		final int maxCheck = budget();
+		final long deadline = System.nanoTime() + deadlineNs(Configs.Generic.SCAN_SPEED.getIntegerValue());
+		largeChecked = 0;
+		largeDeadline = deadline;
+
+		// 先继续上次暂停的区块（如果它还在 pending 且已加载）
+		boolean budgetExhausted = false;
+		if (largePauseKey != Long.MIN_VALUE) {
+			long pk = largePauseKey;
+			if (!largePending.contains(pk)) {
+				largePauseKey = Long.MIN_VALUE;
+			} else {
+				int pbi = chunkKeyBox(pk);
+				int pcx0 = chunkKeyCx(pk);
+				int pcz0 = chunkKeyCz(pk);
+				if (chunkFullyLoaded(level, pcx0, pcz0)) {
+					if (processLargeChunk(client, sel, pbi, pcx0, pcz0, pk, waterMode, lavaMode, maxCheck)) {
+						largePending.remove(pk);
+						largePauseKey = Long.MIN_VALUE;
+					} else {
+						budgetExhausted = true;
+					}
+				}
+			}
+		}
+
+		if (!budgetExhausted) {
+			final int maxDist = Configs.Generic.MAX_DISTANCE.getIntegerValue();
+			final boolean useDist = maxDist > 0;
+			int radius = useDist
+					? Math.max(1, Math.min(largeRenderDist + 1, (maxDist + 15) / 16 + 1))
+					: largeRenderDist + 1;
+			int pcx = Math.floorDiv((int) Math.floor(px), 16);
+			int pcz = Math.floorDiv((int) Math.floor(pz), 16);
+			int cap = 256;
+			int[] cBi = new int[cap];
+			int[] cCx = new int[cap];
+			int[] cCz = new int[cap];
+			double[] cD = new double[cap];
+			int n = 0;
+			List<SelectionSource.Box> boxes = sel.boxes();
+			for (int bi = 0; bi < boxes.size(); bi++) {
+				SelectionSource.Box b = boxes.get(bi);
+				int minCx = Math.max(b.min().getX() >> 4, pcx - radius);
+				int maxCx = Math.min(b.max().getX() >> 4, pcx + radius);
+				int minCz = Math.max(b.min().getZ() >> 4, pcz - radius);
+				int maxCz = Math.min(b.max().getZ() >> 4, pcz + radius);
+				for (int cx = minCx; cx <= maxCx; cx++) {
+					for (int cz = minCz; cz <= maxCz; cz++) {
+						long key = chunkKey(bi, cx, cz);
+						if (!largePending.contains(key)) {
+							continue;
+						}
+						if (key == largePauseKey) {
+							continue;
+						}
+						if (!chunkFullyLoaded(level, cx, cz)) {
+							continue;
+						}
+						if (n == cap) {
+							cap *= 2;
+							cBi = Arrays.copyOf(cBi, cap);
+							cCx = Arrays.copyOf(cCx, cap);
+							cCz = Arrays.copyOf(cCz, cap);
+							cD = Arrays.copyOf(cD, cap);
+						}
+						double dx = ((cx << 4) + 8) - px;
+						double dz = ((cz << 4) + 8) - pz;
+						cBi[n] = bi;
+						cCx[n] = cx;
+						cCz[n] = cz;
+						cD[n] = dx * dx + dz * dz;
+						n++;
+					}
+				}
+			}
+			long[] order = new long[n];
+			for (int i = 0; i < n; i++) {
+				long bits = Float.floatToRawIntBits((float) cD[i]) & 0xFFFFFFFFL;
+				order[i] = (bits << 32) | i;
+			}
+			Arrays.sort(order);
+			for (int oi = 0; oi < n; oi++) {
+				int i = (int) order[oi];
+				if (largeChecked >= maxCheck || System.nanoTime() >= deadline) {
+					break;
+				}
+				int bi = cBi[i];
+				int cx = cCx[i];
+				int cz = cCz[i];
+				long key = chunkKey(bi, cx, cz);
+				if (!largePending.contains(key) || key == largePauseKey) {
+					continue;
+				}
+				if (!chunkFullyLoaded(level, cx, cz)) {
+					continue;
+				}
+				if (processLargeChunk(client, sel, bi, cx, cz, key, waterMode, lavaMode, maxCheck)) {
+					largePending.remove(key);
+					if (key == largePauseKey) {
+						largePauseKey = Long.MIN_VALUE;
+					}
+				} else {
+					break;
+				}
+			}
+		}
+
+		if (largePending.isEmpty()) {
+			complete = true;
+			publishLarge();
+			status = Lang.t("customblockhighlight.status.done", detail);
+		} else {
+			maybePublishLarge(false);
+			status = Lang.t("customblockhighlight.status.scanning", detail);
+		}
+	}
+
 	private static void markDone(boolean incr, long sKey) {
 		if (incr && doneSections.size() < DONE_SECTIONS_CAP) {
 			doneSections.add(sKey);
@@ -754,13 +1444,25 @@ public final class BlockScanner {
 		int i = 0;
 		double fx = px, fy = py, fz = pz;
 		for (Long k : found.keySet()) {
+			int bx = BlockPos.unpackLongX(k);
+			int by = BlockPos.unpackLongY(k);
+			int bz = BlockPos.unpackLongZ(k);
+			if (!RangeFilter.contains(bx, by, bz)) {
+				continue;
+			}
 			keys[i] = k;
-			double dx = BlockPos.unpackLongX(k) + 0.5 - fx;
-			double dy = BlockPos.unpackLongY(k) + 0.5 - fy;
-			double dz = BlockPos.unpackLongZ(k) + 0.5 - fz;
+			double dx = bx + 0.5 - fx;
+			double dy = by + 0.5 - fy;
+			double dz = bz + 0.5 - fz;
 			long bits = Float.floatToRawIntBits((float) (dx * dx + dy * dy + dz * dz)) & 0xFFFFFFFFL;
 			order[i] = (bits << 32) | i;
 			i++;
+		}
+		size = i;
+		if (size == 0) {
+			hits = List.of();
+			hitsVersion++;
+			return;
 		}
 		int n = Math.min(limit, size);
 		if (size > n) {
@@ -818,6 +1520,7 @@ public final class BlockScanner {
 		}
 		clearFound();
 		doneSections.clear();
+		clearLarge();
 		hits = List.of();
 		hitsVersion++;
 		rBox = 0;
@@ -837,6 +1540,29 @@ public final class BlockScanner {
 	 * 区块未加载的位置无法校验，保留原样。
 	 */
 	public static void validateHits(MinecraftClient client) {
+		editTick++;
+		if (!playerEdits.isEmpty()) {
+			Iterator<Map.Entry<Long, Integer>> it = playerEdits.entrySet().iterator();
+			while (it.hasNext()) {
+				Map.Entry<Long, Integer> e = it.next();
+				if (e.getValue() < editTick) {
+					it.remove();
+				}
+			}
+		}
+		if (largeModeActive && !complete) {
+			return;
+		}
+		int interval = Configs.Generic.VALIDATE_INTERVAL_TICKS.getIntegerValue();
+		if (interval < 1) {
+			interval = 1;
+		} else if (interval > 100) {
+			interval = 100;
+		}
+		if (++validateTickCounter < interval) {
+			return;
+		}
+		validateTickCounter = 0;
 		if (client.world == null || (hits.isEmpty() && found.isEmpty())) {
 			return;
 		}
@@ -874,7 +1600,8 @@ public final class BlockScanner {
 					ok = matched && (expected == null || expected == b);
 					if (!ok) {
 						Block old = found.remove(key);
-						if (old != null && isMarkedBlock(old)) {
+						boolean edited = playerEdits.remove(key) != null;
+						if (edited && old != null && isMarkedBlock(old)) {
 							recorded = Math.max(0, recorded - 1);
 						}
 					}
@@ -938,14 +1665,19 @@ public final class BlockScanner {
 					|| (anyLiquid && matchesLiquid(st, wMode, lMode)));
 			if (!ok) {
 				found.remove(k);
-				if (isMarkedBlock(expected)) {
+				boolean edited = playerEdits.remove(k) != null;
+				if (edited && isMarkedBlock(expected)) {
 					recorded = Math.max(0, recorded - 1);
 				}
 				changed = true;
 			}
 		}
 		if (changed) {
-			publish();
+			if (largeModeActive) {
+				publishLarge();
+			} else {
+				publish();
+			}
 		}
 	}
 

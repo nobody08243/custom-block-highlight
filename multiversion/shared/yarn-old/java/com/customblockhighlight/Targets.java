@@ -14,6 +14,14 @@ import net.minecraft.util.Identifier;
 /** Target blocks with per-id colors. LinkedHashMap keeps insert order; snapshot is cached for render/HUD. */
 public final class Targets {
 	public static final int DEFAULT_COLOR = 0x59F2FF59;
+	/** 20 个预设颜色，添加方块和选方块界面循环点击都用这一套；超过 20 种后从第 1 个继续循环。 */
+	public static final int[] PRESETS = {
+			0x59F2FF59, 0x80FF5050, 0x8050FF50, 0x805050FF,
+			0x80FFFF50, 0x80FF50FF, 0x8050FFFF, 0x80FFFFFF,
+			0x80FFA500, 0x80AA00FF, 0x80FF7A7A, 0x807AFF7A,
+			0x807A7AFF, 0x80FFD27A, 0x80FF7AD4, 0x807AD4FF,
+			0x80D47AFF, 0x80C0FF7A, 0x80FFC07A, 0x807AFFD4
+	};
 
 	public record Entry(Identifier id, int argb) {
 	}
@@ -64,8 +72,37 @@ public final class Targets {
 		if (id == null || MAP.containsKey(id)) {
 			return;
 		}
-		MAP.put(id, DEFAULT_COLOR);
+		MAP.put(id, defaultColorForNew());
 		bump();
+	}
+
+	/** 新添加方块的默认颜色：与列表里上一个方块的颜色不同，20 个预设色循环。 */
+	private static int defaultColorForNew() {
+		if (MAP.isEmpty()) {
+			return PRESETS[0];
+		}
+		int last = DEFAULT_COLOR;
+		for (int c : MAP.values()) {
+			last = c;
+		}
+		int start = MAP.size() % PRESETS.length;
+		for (int i = 0; i < PRESETS.length; i++) {
+			int c = PRESETS[(start + i) % PRESETS.length];
+			if (c != last) {
+				return c;
+			}
+		}
+		return PRESETS[0];
+	}
+
+	/** 循环到下一个预设颜色（选方块界面点击色块时用），20 色循环。 */
+	public static int nextPreset(int current) {
+		for (int i = 0; i < PRESETS.length; i++) {
+			if (PRESETS[i] == current) {
+				return PRESETS[(i + 1) % PRESETS.length];
+			}
+		}
+		return PRESETS[0];
 	}
 
 	public static synchronized void remove(Identifier id) {
@@ -93,7 +130,7 @@ public final class Targets {
 		if (MAP.containsKey(id)) {
 			MAP.remove(id);
 		} else if (id != null) {
-			MAP.put(id, DEFAULT_COLOR);
+			MAP.put(id, defaultColorForNew());
 		} else {
 			return;
 		}
@@ -114,7 +151,7 @@ public final class Targets {
 				}
 				Identifier id = Identifier.tryParse(token);
 				if (id != null && !MAP.containsKey(id)) {
-					MAP.put(id, old.getOrDefault(id, DEFAULT_COLOR));
+					MAP.put(id, old.getOrDefault(id, defaultColorForNew()));
 				}
 			}
 		}
@@ -161,7 +198,7 @@ public final class Targets {
 				if (id == null || MAP.containsKey(id)) {
 					continue;
 				}
-				int color = DEFAULT_COLOR;
+				int color = defaultColorForNew();
 				if (o.has("color")) {
 					try {
 						String c = o.get("color").getAsString().replace("#", "");

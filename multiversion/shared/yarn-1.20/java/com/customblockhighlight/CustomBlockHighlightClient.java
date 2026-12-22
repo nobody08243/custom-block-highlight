@@ -55,6 +55,7 @@ public class CustomBlockHighlightClient implements ClientModInitializer {
 		}
 		if (client.player == null || client.world == null) {
 			RegionFileSearch.cancel();
+			BlockScanner.onWorldUnloaded();
 			return;
 		}
 		try {

@@ -30,5 +30,8 @@
 	"suggests": {
 		"litematica": "*"
 	},
-	"icon": "assets/customblockhighlight/icon.png"
+	"icon": "assets/customblockhighlight/icon.png",
+	"mixins": [
+		"customblockhighlight.mixins.json"
+	]
 }

@@ -38,21 +38,46 @@ public class InitHandler implements IInitializationHandler {
 			}
 			Block block = client.level.getBlockState(hit.getBlockPos()).getBlock();
 			Identifier id = BlockCompat.keyOf(block);
-			if (!Targets.contains(id)) {
+			if (Targets.contains(id)) {
+				Targets.remove(id);
+				Configs.saveToFile();
+				if (client.player != null) {
+					client.player.sendOverlayMessage(Component.literal(Lang.t("customblockhighlight.msg.removed", id)));
+				}
+			} else {
 				Targets.add(id);
 				Configs.saveToFile();
 				BlockScanner.resetProgress();
 				if (client.player != null) {
 					client.player.sendOverlayMessage(Component.literal(Lang.t("customblockhighlight.msg.added", id)));
 				}
-			} else if (client.player != null) {
-				client.player.sendOverlayMessage(Component.literal(Lang.t("customblockhighlight.msg.already", id)));
 			}
 			return true;
 		});
 
 		Configs.Generic.RESET_SCAN.getKeybind().setCallback((action, key) -> {
 			BlockScanner.resetProgress();
+			return true;
+		});
+
+		Configs.Generic.RANGE_MODE_NEXT.getKeybind().setCallback((action, key) -> {
+			Object v = Configs.Generic.RANGE_MODE.getOptionListValue();
+			if (v instanceof RangeMode mode) {
+				Configs.Generic.RANGE_MODE.setOptionListValue(mode.cycle(true));
+				RangeFilter.changed();
+			}
+			return true;
+		});
+		Configs.Generic.RANGE_LAYER_UP.getKeybind().setCallback((action, key) -> {
+			RangeFilter.adjustLayer(1);
+			return true;
+		});
+		Configs.Generic.RANGE_LAYER_DOWN.getKeybind().setCallback((action, key) -> {
+			RangeFilter.adjustLayer(-1);
+			return true;
+		});
+		Configs.Generic.RANGE_SET_HERE.getKeybind().setCallback((action, key) -> {
+			RangeFilter.setHere();
 			return true;
 		});
 	}

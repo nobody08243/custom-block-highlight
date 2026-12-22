@@ -14,6 +14,7 @@ import com.customblockhighlight.BlockScanner;
 import com.customblockhighlight.Configs;
 import com.customblockhighlight.HudNameMode;
 import com.customblockhighlight.Lang;
+import com.customblockhighlight.ScanMode;
 import com.customblockhighlight.compat.BlockCompat;
 
 /**
@@ -41,8 +42,9 @@ public final class HudOverlay {
 	private HudOverlay() {
 	}
 
-	/** 统一入口：画右下角 HUD。 */
+	/** 统一入口：画右上角未扫描提示与右下角 HUD。 */
 	public static void renderAll(DrawContext graphics) {
+		UnscannedOverlay.render(graphics);
 		render(graphics);
 	}
 
@@ -71,6 +73,10 @@ public final class HudOverlay {
 
 		texts.add(clip(font, Lang.t("customblockhighlight.hud.head", hits.size(), BlockScanner.status()), capW));
 		colors.add(COLOR_HEAD);
+		if (Configs.Generic.SCAN_MODE.getOptionListValue() == ScanMode.SELECTION) {
+			texts.add(clip(font, Lang.t("customblockhighlight.hud.recorded", BlockScanner.recordedCount()), capW));
+			colors.add(0xFF9BE28B);
+		}
 		for (int i = 0; i < shown; i++) {
 			texts.add(clipLine(font, hits.get(i), capW));
 			colors.add(COLOR_LINE);

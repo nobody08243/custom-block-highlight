@@ -32,11 +32,6 @@ public class BlockPickerScreen extends Screen {
 	private static final int PAD = 8;
 	private static final int RIGHT_W = 228;
 	private static final int ROW_H = 22;
-	private static final int[] PRESETS = {
-			0x59F2FF59, 0x80FF5050, 0x8050FF50, 0x805050FF,
-			0x80FFFF50, 0x80FF50FF, 0x8050FFFF, 0x80FFFFFF,
-			0x80FFA500, 0x80AA00FF
-	};
 
 	private final Screen parent;
 	private TextFieldWidget searchBox;
@@ -362,7 +357,7 @@ public class BlockPickerScreen extends Screen {
 				return true;
 			}
 			if (mouseX >= colorBoxX && mouseX < colorBoxX + 14 && mouseY >= sy && mouseY < sy + 16) {
-				Targets.setColor(e.id(), nextPreset(e.argb()));
+				Targets.setColor(e.id(), Targets.nextPreset(e.argb()));
 				Configs.saveToFile();
 				return true;
 			}
@@ -387,14 +382,6 @@ public class BlockPickerScreen extends Screen {
 		return super.mouseClicked(event, doubled);
 	}
 
-	private static int nextPreset(int current) {
-		for (int i = 0; i < PRESETS.length; i++) {
-			if (PRESETS[i] == current) {
-				return PRESETS[(i + 1) % PRESETS.length];
-			}
-		}
-		return PRESETS[0];
-	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
