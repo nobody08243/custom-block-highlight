@@ -1,8 +1,8 @@
 # Custom Block Highlight
 
-> 🌐 **Language / 语言：** **English** | [**简体中文**](README.zh-CN.md)
+> 🌐 **Language:** **English** | [**简体中文**](README.zh-CN.md)
 >
-> GitHub does not auto-switch README content based on the viewer's browser language (Markdown cannot run scripts or redirects), so please use the language links above. / GitHub 不会根据浏览器语言自动切换 README，请使用上面的语言入口。
+> GitHub does not auto-switch README content based on the viewer's browser language (Markdown cannot run scripts or redirects), so please use the language link above.
 
 Minecraft **1.20 – 26.4.1** Fabric client-side mod (15 multi-version builds): see-through highlight for chosen blocks inside a Litematica selection (or around the player when there is no selection), with a bottom-right HUD showing block names and coordinates. Configuration uses the MaLiLib config system.
 
@@ -11,7 +11,7 @@ Minecraft **1.20 – 26.4.1** Fabric client-side mod (15 multi-version builds): 
 Author: **nobody08243 & AI** · License: MIT · Client-only
 
 > ## ⚠️ Disclaimer
-> - This mod was made **solely to simplify world-eater (世吞) perimeter maintenance and operation** — finding, counting, and checking target blocks in large world-eater clearing areas. It is a client-side visual aid, not an automation tool and not a PvP/cheat client.
+> - This mod was made **solely to simplify world-eater perimeter maintenance and operation** — finding, counting, and checking target blocks in large world-eater clearing areas. It is a client-side visual aid, not an automation tool and not a PvP/cheat client.
 > - It does **not** mine, place, move, or automate anything; it only reads local game/Litematica data and draws overlay boxes/HUD text.
 > - Use it at your own risk. You are responsible for following the rules of any server or community you play on. The author is not affiliated with Mojang, Microsoft, Fabric, MaLiLib, Litematica, or Mod Menu.
 
@@ -28,7 +28,7 @@ Every file below is the **same mod version 2.5.9** with the same features; only 
 Download the jar for your Minecraft version and put it into `.minecraft/mods/`.
 
 **Required for every version:** Fabric Loader (1.20.x: ≥ 0.15.0; 1.21+: ≥ 0.18.0), **Fabric API**, **MaLiLib** (version in the table — 1.20.1–1.20.4 use MaLiLib alpha builds, they work fine).  
-**Optional (same as Litematica):** **Mod Menu** (模组菜单) — only adds a "Config" button in the mod list; the mod works fine without it (press `F10` by default to open the config screen).  
+**Optional (same as Litematica):** **Mod Menu** — only adds a "Config" button in the mod list; the mod works fine without it (press `F10` by default to open the config screen).  
 **Optional:** **Litematica** (version in the table) — only needed for reading Litematica selections and the "Area Analysis" linkage; on 1.20.1–1.20.6 the mod loads fine without it.  
 All 15 builds are attached to the [v2.5.9 all-versions release](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9) (one page, every version visible); the Releases page also has 9 version-specific releases (10 total, all on page 1).
 
@@ -95,7 +95,7 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
   - **No validation during the scan**: while the queue is still being processed, periodic validation is skipped; once the queue is empty (status "done"), validation runs every `validateIntervalTicks`. This removes the main source of stutter on huge world-eater perimeters.
   - **Full hit counting**: `found` and "recorded" count all matches; `maxHits` only limits how many entries are published/rendered, so the HUD count is not silently capped by the display limit.
   - **Nearby publishing**: only hits within a small render radius around the player are published to the renderer; the top-right panel shows the nearest unscanned chunk coordinates from the persistent queue.
-  - **Best for**: world-eater (世吞) perimeter clearing operations with very large Litematica selections. Turn it off if you need immediate validation while scanning.
+  - **Best for**: world-eater perimeter clearing operations with very large Litematica selections. Turn it off if you need immediate validation while scanning.
 - **Target removal optimization**: removing a target block with the looking-block hotkey clears only that block's hits/recorded entries (`removalOnly`) instead of rescanning the whole selection.
 - **World/dimension change reset**: the scanner tracks the level instance and dimension; switching dimension, changing world, or returning to the title clears old progress automatically so stale coordinates from another world never linger.
 
@@ -110,8 +110,8 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 
 ### 4. HUD and top-right information
 
-- **Bottom-right HUD**: first line `透视 N | range · status` (e.g. scanning / done / reading), followed by up to 8 lines of `block name x,y,z`. Names can be shown as IDs or localized names (`hudNameMode`).
-- **Recorded line**: green `已记录: N` is shown **only in Litematica selection mode**. It counts matches that were found and confirmed; it decreases only when the player breaks/places a block and validation confirms it.
+- **Bottom-right HUD**: first line `Highlight N | range · status` (e.g. scanning / done / reading), followed by up to 8 lines of `block name x,y,z`. Names can be shown as IDs or localized names (`hudNameMode`).
+- **Recorded line**: green `Recorded: N` is shown **only in Litematica selection mode**. It counts matches that were found and confirmed; it decreases only when the player breaks/places a block and validation confirms it.
 - **Top-right unscanned chunks panel**: shown **only in Litematica selection mode**. Title shows remaining unscanned chunk count; below it up to 3 nearest unscanned positions are listed as `chunk (cx, cz) → block (bx, bz)`, similar to Litematica's info HUD. In large-selection mode this count comes directly from the persistent queue. The panel is capped to a few lines so it does not block the view.
 - **`showHud` controls both** the bottom-right HUD and the top-right panel: turning HUD off hides both, but scanning continues; turning it back on restores them immediately.
 - **No fake progress**: the HUD no longer shows unreliable percentages or duplicated hit counts.
