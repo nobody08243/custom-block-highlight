@@ -1,25 +1,31 @@
 # Custom Block Highlight
 
-Minecraft **1.20 – 26.4.1** Fabric client mod (multi-version builds): see-through highlight for chosen blocks inside a Litematica selection (or around the player when there is no selection), with a bottom-right HUD showing coordinates. Configured via MaLiLib.
+> 🌐 **Language / 语言：** **English** | [**简体中文**](README.zh-CN.md)
+>
+> GitHub does not auto-switch README content based on the viewer's browser language (Markdown cannot run scripts or redirects), so please use the language links above. / GitHub 不会根据浏览器语言自动切换 README，请使用上面的语言入口。
 
-**English** | [简体中文](README.zh-CN.md)
+Minecraft **1.20 – 26.4.1** Fabric client-side mod (15 multi-version builds): see-through highlight for chosen blocks inside a Litematica selection (or around the player when there is no selection), with a bottom-right HUD showing block names and coordinates. Configuration uses the MaLiLib config system.
 
 ![cover](docs/cover.png)
 
 Author: **nobody08243 & AI** · License: MIT · Client-only
 
-> ## ⚠️ Testing status & bug reports
-> - **Only Minecraft 1.21.11 and 26.4.1 have been tested in an actual game instance so far.** Other builds are compile-verified only (1.21.4 / 1.21.8 / 26.2 also passed the cloud headless-client startup smoke test; 26.3 / 26.4.1 cannot create a GL device in CI, so their GUI needs local testing).
-> - Found a bug? Please file a **GitHub Issue**: <https://github.com/nobody08243/custom-block-highlight/issues>
-> - Please include: Minecraft version, jar filename, Fabric API / MaLiLib / Litematica versions, steps to reproduce, and `logs/latest.log` or the crash report (screenshots welcome).
+> ## ⚠️ Disclaimer
+> - This mod was made **solely to simplify perimeter (世吞) maintenance and operation** — finding, counting, and checking target blocks in large perimeter excavations. It is a client-side visual aid, not an automation tool and not a PvP/cheat client.
+> - It does **not** mine, place, move, or automate anything; it only reads local game/Litematica data and draws overlay boxes/HUD text.
+> - Use it at your own risk. You are responsible for following the rules of any server or community you play on. The author is not affiliated with Mojang, Microsoft, Fabric, MaLiLib, Litematica, or Mod Menu.
 
+> ## ⚠️ Testing status & bug reports
+> - **Only Minecraft 1.21.11 and 26.4.1 have been tested in a real game instance so far.** All other builds (1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 26.1.2, 26.2, 26.3) are **compile-verified only**; they may still have runtime/UI/rendering issues.
+> - Found a bug? Please file a **GitHub Issue**: <https://github.com/nobody08243/custom-block-highlight/issues>
+> - Please include: Minecraft version, exact jar filename, Fabric Loader / Fabric API / MaLiLib / Litematica / Mod Menu versions, steps to reproduce, expected vs. actual result, and `logs/latest.log` or the crash report (screenshots welcome). Issues without this information are much harder to reproduce and fix.
 
 ---
 
 ## Download (choose your Minecraft version)
 
 Every file below is the **same mod version 2.5.9** with the same features; only the Minecraft version adapter differs.
-Download the jar for your Minecraft version and drop it into `.minecraft/mods/`.
+Download the jar for your Minecraft version and put it into `.minecraft/mods/`.
 
 **Required for every version:** Fabric Loader (1.20.x: ≥ 0.15.0; 1.21+: ≥ 0.18.0), **Fabric API**, **MaLiLib** (version in the table — 1.20.1–1.20.4 use MaLiLib alpha builds, they work fine).  
 **Optional (same as Litematica):** **Mod Menu** (模组菜单) — only adds a "Config" button in the mod list; the mod works fine without it (press `F10` by default to open the config screen).  
@@ -49,79 +55,180 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 
 ---
 
-## Features
+## Quick start
 
-### Three selection sources
-| Mode | Description |
-|---|---|
-| **Litematica selection** | When scan mode is "Selection", only the inside of the Litematica selection is scanned; if there is no selection or corners are incomplete it shows a message and scans nothing. |
-| **Around the player** | When scan mode is "Around player", ignores the Litematica selection and scans a cube around the player with adjustable radius (8–384 blocks). |
-| **Litematica Area Analysis linkage** | Left-click block entries in Litematica's material list (multi-select). The mod reads world region files to decode the coordinates, lists them in the bottom-right HUD and highlights them through walls; prompts are drawn on top of Litematica's GUI. Linked blocks are also added to the target block list (so they appear in the picker screen where you can recolor or delete them), and they are removed automatically when you re-select a different Litematica area. |
+1. Install **Fabric Loader**, **Fabric API**, **MaLiLib** (and optionally Litematica / Mod Menu) for your Minecraft version.
+2. Put the matching `custom-block-highlight-2.5.9-mc<version>.jar` into `.minecraft/mods/`.
+3. Launch the game → press `F10` to open the config → add target blocks (or use the block picker) → press `F9` (or toggle `enabled`) to start highlighting. First install is **off by default**.
 
-### See-through rendering
-- Per-block colors (default translucent cyan, 10 preset colors cycling); boxes slightly expand when you are very close to avoid near-plane clipping.
-- **Huge selections**: scans per-chunk inside a dynamic window around the player (loaded chunks only, nearest first, window follows the player as they move instead of sorting the whole selection); resumable; HUD shows simple status (scanning/done) without percentages.
-- **Rendering path (Iris / Sodium compatible)**: uses MaLiLib's `RenderContext` in world-last stage, the same path as Litematica's own overlay boxes.
-- Chunk-section culling, incremental scan cache, and a per-tick cell + time budget keep large scans smooth. With incremental scan on, highlighted blocks are validated every tick, so a broken/replaced block disappears immediately without rescanning the area.
-- **When disabled** (master toggle off) the mod stops scanning, reads no region/selection files and renders nothing — zero background work. It is **off by default on first install**.
+---
 
-### Bottom-right HUD
-- First line: `透视 count | status/progress`; up to 8 lines of `name  x,y,z` below.
-- Block names can be shown as **ID** (`minecraft:diamond_ore`) or **localized name** (e.g. `Diamond Ore` / `钻石矿石`).
+## What it does and how it works
 
-### Scan rules
-- **Target block list**: block picker screen (search, grid click, manual ID, add blast-proof, clear, remove / recolor).
-- **Waterlogged detection** (toggle in the block picker): also highlight blocks that are currently waterlogged.
-- **Water / Lava scan** (config screen): `Off` / `Source only` (fluid level = 0) / `Source + flowing`.
-- Max hits (1–800), max display distance (0–2048, 0 = unlimited).
+### 1. Three ways to decide what to scan
+
+| Source | How it is implemented | Effect |
+|---|---|---|
+| **Litematica selection** | `SelectionSource` / `LitematicaLink` reads the current Litematica selection corners through Litematica's public API (with reflection fallback so the mod still loads without Litematica). The selection's min/max corners form the scan box. | Scans only the selected area. If Litematica is missing, there is no selection, or the two corners are incomplete, a message is shown and nothing is scanned. |
+| **Around the player** | A cube centered on the player with adjustable radius (`playerScanRadius`, 8–384 blocks). Litematica selection is ignored. | Useful when you have no schematic/selection and just want to see nearby target blocks. Only loaded chunks are visited. |
+| **Litematica "Area Analysis" linkage** | Hooks into Litematica's material list (`GuiMaterialList` / `MaterialListEntry` public classes) for left-click multi-selection. For selected block entries, `RegionFileSearch` reads the world's Anvil region files (`.mca`, NBT chunk sections + block palettes) and decodes the block coordinates directly. Linked blocks are also added to the target block list; changing the Litematica selection clears old linked entries. | You can click e.g. "ancient debris" in Litematica's material list and immediately see every matching block position in the region, even through walls, with coordinates listed in the HUD. |
+
+### 2. Scan engine and large-selection optimization
+
+- **Chunk-based scanning**: work is split per chunk/section; unloaded chunks are skipped until they load; chunk-section culling avoids visiting empty sections; `incrementalScan` keeps a cache of already-checked positions so only new positions are inspected.
+- **Per-tick budget**: `scanSpeed` (1–20) scales the number of blocks and time budget per tick (`SCAN_DEADLINE_NS_BASE` + speed multiplier, `SCAN_BASE_BUDGET` + speed multiplier), keeping the client responsive.
+- **Validation interval**: after scanning, already-highlighted positions are re-checked every `validateIntervalTicks` ticks (default 10 ticks = 0.5 s, range 1–100; 20 ticks = 1 s). This is much lighter than checking every tick, and a broken/replaced block disappears within one interval.
+- **Large selection mode** (config `largeSelectionMode`, default **off**, only affects Litematica selection mode, experimental):
+  - **Persistent chunk queue**: builds a pending set of chunk keys for the selection once (`largePending`) instead of rebuilding a player-centered window every 8 blocks. Chunks that are not loaded stay in the queue and are processed when you get close and they load.
+  - **Per-chunk hit lists**: matches are stored per chunk (`largeChunkHits`), so rendering/publishing can pick only nearby hits instead of iterating/sorting the whole `found` list every tick.
+  - **No validation during the scan**: while the queue is still being processed, periodic validation is skipped; once the queue is empty (status "done"), validation runs every `validateIntervalTicks`. This removes the main source of stutter on huge perimeters.
+  - **Full hit counting**: `found` and "recorded" count all matches; `maxHits` only limits how many entries are published/rendered, so the HUD count is not silently capped by the display limit.
+  - **Nearby publishing**: only hits within a small render radius around the player are published to the renderer; the top-right panel shows the nearest unscanned chunk coordinates from the persistent queue.
+  - **Best for**: perimeter / world-eater (世吞) operations with very large Litematica selections. Turn it off if you need immediate validation while scanning.
+- **Target removal optimization**: removing a target block with the looking-block hotkey clears only that block's hits/recorded entries (`removalOnly`) instead of rescanning the whole selection.
+- **World/dimension change reset**: the scanner tracks the level instance and dimension; switching dimension, changing world, or returning to the title clears old progress automatically so stale coordinates from another world never linger.
+
+### 3. Rendering pipeline (through walls, Iris/Sodium friendly)
+
+- **MaLiLib `RenderContext` world-last path**: same rendering path Litematica/MiniHUD use for overlay boxes; this is why it works alongside Sodium and Iris shader packs.
+- **Geometry**: each highlighted block is drawn as batched quads: a translucent fill cube plus a 12-edge outline built from thin quads (not GL line primitives), so outline thickness is consistent across versions and driver line-width limits do not apply.
+- **Per-block colors**: each target block has its own ARGB color; 20 preset colors cycle when adding blocks; a new block's default color is chosen so it differs from the previous block's color (after 20 types it continues cycling).
+- **Highlight style** (separate screen): `BOTH` (fill + outline), `OUTLINE` only, or `FILL` only; fill opacity 0–100%; outline width 1–4 (scaled into thin-box thickness). Near blocks are slightly expanded to avoid near-plane clipping.
+- **Show-highlight toggle**: `showHighlight` (hotkey optional, default unbound) only stops drawing boxes. Scanning, validation, recorded counts and HUD keep running, so turning it back on restores highlights immediately without a rescan. The master `enabled` switch still stops everything and clears progress.
+- **Robustness**: outline rendering is isolated from fill rendering with its own error guard, so a driver/pipeline failure in outline drawing does not blank the fill boxes.
+
+### 4. HUD and top-right information
+
+- **Bottom-right HUD**: first line `透视 N | range · status` (e.g. scanning / done / reading), followed by up to 8 lines of `block name x,y,z`. Names can be shown as IDs or localized names (`hudNameMode`).
+- **Recorded line**: green `已记录: N` is shown **only in Litematica selection mode**. It counts matches that were found and confirmed; it decreases only when the player breaks/places a block and validation confirms it.
+- **Top-right unscanned chunks panel**: shown **only in Litematica selection mode**. Title shows remaining unscanned chunk count; below it up to 3 nearest unscanned positions are listed as `chunk (cx, cz) → block (bx, bz)`, similar to Litematica's info HUD. In large-selection mode this count comes directly from the persistent queue. The panel is capped to a few lines so it does not block the view.
+- **`showHud` controls both** the bottom-right HUD and the top-right panel: turning HUD off hides both, but scanning continues; turning it back on restores them immediately.
+- **No fake progress**: the HUD no longer shows unreliable percentages or duplicated hit counts.
+
+### 5. Separate settings screens (main config stays clean)
+
+The main MaLiLib config screen keeps only three shortcut buttons below the option list (so they do not cover the MaLiLib title/search bar):
+
+- **Target blocks · colors · delete** (`BlockPickerScreen`): search, grid click, manual block ID, add blast-proof, clear, remove/recolor; also toggles for waterlogged/liquid scanning.
+- **Highlight settings** (`HighlightSettingsScreen`): style, fill opacity, outline width, live preview.
+- **Render range** (`RenderRangeScreen`): choose axis **X / Y / Z**; mode **All / Single layer / Range / Below layer / Above layer**; layer/min/max input with ± buttons; **Set here**; **Follow player**; range hotkeys for moving top/bottom layer; 4 bindable hotkeys (mode next, layer up, layer down, set here). This is a **display filter only**: it filters world boxes and HUD entries without changing scan results or recorded counts, and applies immediately.
+
+### 6. Target blocks, liquids, colors
+
+- **Block picker**: searchable grid and manual ID input; add/remove/recolor; "add blast-proof" helper; clear all.
+- **Looking-block hotkey** (`addLookingBlock`, default unbound): **toggle** — if the block you are looking at is not in the list, it is added and a scan is triggered; if it is already in the list, it is removed and only that block's hits/recorded entries are cleaned up (no full rescan).
+- **Waterlogged detection** (`scanWaterlogged`): also highlights blocks currently waterlogged.
+- **Water / Lava scan** (`waterScan` / `lavaScan`): `Off` / `Source only` (fluid level 0) / `Source + flowing`. Implemented by checking fluid state at candidate positions during scanning.
+- **Display limits**: `maxHits` (1–800) limits published/displayed hits; `maxDistance` (0–2048, 0 = unlimited) limits displayed distance.
+
+### 7. Player edit detection ("recorded" semantics)
+
+- On all builds there is a small **client-side read-only Mixin**:
+  - Yarn builds (1.20.1–1.21.10): `ClientPlayerInteractionManagerMixin` injects at `breakBlock`, `interactBlock`, `interactItem` heads.
+  - 1.21.11 / 26.x builds: `MultiPlayerGameModeMixin` injects at `destroyBlock`, `useItemOn`, `useItem` heads.
+- It calls `BlockScanner.onPlayerEdit(pos)` for the targeted block (and the adjacent block for item use), which records a short-lived player-edit entry (100 ticks). When validation confirms the block changed, "recorded" is decremented by 1. It never modifies game behavior or sends packets.
+
+### 8. Compatibility and safety
+
+- **Client-only, read-only**: no blocks/items/packets registered, no world writes; region files are only read; the only file written is this mod's own config.
+- **No gameplay changes**: the Mixin only observes the player's own dig/place actions; all other logic is local rendering/HUD.
+- **Sodium / Sodium Extra**: separate small render pass; does not hook chunk rendering.
+- **Iris / Oculus shaders**: uses MaLiLib `RenderContext` + world-last renderer, the same path as Litematica/MiniHUD; shader packs have not been exhaustively tested by the author, so report issues with screenshots/logs.
+- **Litematica**: selection and material-list linkage are optional; the mod loads and works without Litematica (selection mode then needs a selection to exist, of course).
+- **MaLiLib**: provides the config screen and config persistence.
+- **Server rules**: this is a visual overlay mod. Some servers treat any see-through/X-ray-like overlay as prohibited; check the rules before using it on a server.
 
 ---
 
 ## Installation
 
-1. Install Fabric Loader (≥ 0.18.0), **Fabric API** and **MaLiLib** (tested with 0.27.20).
-2. Optional: **Mod Menu** (模组菜单) — adds a "Config" button in the mod list; without it you can still open the config screen with `F10` by default.
-3. Optional: **Litematica** (tested with 0.26.16) for reading selections and the Area Analysis linkage.
-3. Download `custom-block-highlight-<version>.jar` from [Releases](https://github.com/nobody08243/custom-block-highlight/releases) and put it into `mods/`.
+1. Install Fabric Loader (≥ 0.15.0 for 1.20.x, ≥ 0.18.0 for 1.21+), **Fabric API** and **MaLiLib** (see the table above).
+2. Optional: **Mod Menu** — adds a "Config" button in the mod list; without it you can still open the config with `F10` by default.
+3. Optional: **Litematica** — needed for reading selections and the Area Analysis linkage.
+4. Download the matching jar from the table above (or [Releases](https://github.com/nobody08243/custom-block-highlight/releases)) and put it into `mods/`.
 
-> Requires Java 21+. Client-side only; not needed on servers.
+> Java: 1.20.x needs Java 17+, 1.21.x needs Java 21+, 26.x needs Java 25+. Client-side only; not needed on servers.
 
-## Keybinds (default: toggle `F9`, open config `F10`; others unbound)
+## Keybinds (defaults: toggle `F9`, open config `F10`; others unbound)
 
-In the MaLiLib config screen (open via Mod Menu → Custom Block Highlight → Config, or press `F10` by default):
+| Option | Default | Action |
+|---|---|---|
+| `enabled` | `F9` | Master toggle. **Off by default on first install**; turning it off stops scanning/rendering and clears progress |
+| `openGui` | `F10` | Open this mod's config screen |
+| `addLookingBlock` | unbound | Toggle the block you are looking at in/out of the target list |
+| `resetScan` | unbound | Clear scan cache and force a fresh scan |
+| `showHighlight` | unbound | Toggle only the world highlight boxes (does not clear scan progress) |
+| `rangeModeNext` | unbound | Cycle render-range mode (All / Single / Range / Below / Above) |
+| `rangeLayerUp` | unbound | Move the render-range layer up (or the high boundary when in Range mode) |
+| `rangeLayerDown` | unbound | Move the render-range layer down (or the low boundary when in Range mode) |
+| `rangeSetHere` | unbound | Set the render-range layer/range to the player's current coordinate |
 
-| Option | Action |
-|---|---|
-| `enabled` (default `F9`) | Master toggle (hotkey toggle supported). **Disabled by default on first install** |
-| `openGui` (default `F10`) | Open this mod's config screen |
-| `addLookingBlock` | Add the block you are looking at to the target list |
-| `resetScan` | Clear scan cache and force a fresh scan |
+## Configuration reference (all 34 options)
 
-## Configuration
+### General / scanning
 
 | Option | Default | Description |
 |---|---|---|
-| `scanMode` | Around player | Selection / Around player |
-| `playerScanRadius` | 32 | 8–384 |
-| `maxHits` | 48 | 1–800 |
-| `maxDistance` | 64 | 0–2048, 0 = unlimited |
-| `incrementalScan` | on | Only inspect positions not yet checked |
-| `showHud` | on | Show the bottom-right HUD |
-| `hudNameMode` | ID | ID / localized name |
-| `waterScan` | off | Off / source only / source + flowing |
-| `lavaScan` | off | Off / source only / source + flowing |
-| `scanSpeed` | 8 | 1–20 |
-| `highlightColor` | #59F2FF59 | Default color (per-block overridable in the picker) |
+| `enabled` | off (`F9`) | Master switch; off = stop scanning/rendering and clear progress |
+| `scanMode` | Around player | `Selection` (Litematica selection) / `Around player` |
+| `playerScanRadius` | 32 | 8–384 blocks cube radius for Around player mode |
+| `blockIds` | empty | Target block list (managed by the block picker; stored as IDs) |
+| `maxHits` | 48 | 1–800; maximum published/displayed hits (does not limit internal found count in large-selection mode) |
+| `maxDistance` | 64 | 0–2048; 0 = unlimited display distance |
+| `incrementalScan` | on | Cache already-checked positions; scan only new areas |
+| `largeSelectionMode` | off | Experimental huge-selection mode: persistent chunk queue, no validation during scan, full counting, nearby publishing |
+| `scanWaterlogged` | off | Also detect waterlogged blocks |
+| `showHud` | on | Show bottom-right HUD and top-right unscanned panel |
+| `showHighlight` | on | Draw world highlight boxes (toggleable by hotkey; does not clear progress) |
+| `hudNameMode` | ID | `ID` (`minecraft:diamond_ore`) / localized name |
+| `waterScan` | off | Water detection: Off / Source only / Source + flowing |
+| `lavaScan` | off | Lava detection: Off / Source only / Source + flowing |
+| `scanSpeed` | 8 | 1–20; per-tick scan block/time budget |
+| `validateIntervalTicks` | 10 | 1–100 ticks; validation interval (20 ticks = 1 second); large-selection mode validates only after scan completes |
+| `highlightColor` | `#59F2FF59` | Default color for new target blocks (per-block override in picker) |
 
-Internal scan tuning (volume, budgets, etc.) lives in `ConfigDefaults.java`.
+### Highlight style (separate "Highlight settings" screen)
 
-## Mod compatibility
+| Option | Default | Description |
+|---|---|---|
+| `highlightStyle` | BOTH | `BOTH` (fill + outline) / `OUTLINE` / `FILL` |
+| `highlightFillOpacity` | 100 | 0–100%; fill opacity multiplier |
+| `highlightOutlineWidth` | 1 | 1–4; outline thickness |
 
-- **No gameplay changes**: client-side, read-only; no blocks/items/packets registered, no world writes (region files are only read), only writes its own config file. On 1.21.11 only there is one client-side read-only Mixin that observes the player's own dig/place actions without changing gameplay; other builds have no Mixins.
-- **Sodium / Sodium Extra**: uses its own small RenderPass independent of chunk rendering, coexists normally.
-- **Iris / Oculus shaders**: rendering uses MaLiLib's `RenderContext` + world-last renderer, the exact same path Litematica / MiniHUD use, so it works with shaderpacks and Sodium.
-- **Litematica**: selections read through its public API via reflection; Area Analysis linkage uses public `GuiMaterialList` / `MaterialListEntry` classes and is skipped automatically when Litematica is absent.
-- **MaLiLib**: config screen provided by MaLiLib; saved automatically on exit.
+### Render range (separate "Render range" screen; display filter only)
+
+| Option | Default | Description |
+|---|---|---|
+| `rangeMode` | All | `All` / `Single` / `Range` / `Below` / `Above` |
+| `rangeAxis` | Y | Filter axis: `X` / `Y` / `Z` |
+| `rangeLayer` | 64 | Layer coordinate for Single/Below/Above |
+| `rangeMin` | -64 | Low coordinate for Range mode |
+| `rangeMax` | 320 | High coordinate for Range mode |
+| `rangeFollowPlayer` | off | Follow the player's coordinate on the selected axis |
+| `rangeHotkeyHigh` | off | When on, layer-up/down hotkeys move the high boundary in Range mode; otherwise they move the low boundary |
+
+### Hotkeys (all configurable in MaLiLib)
+
+| Option | Default | Description |
+|---|---|---|
+| `openGui` | `F10` | Open config screen |
+| `addLookingBlock` | unbound | Toggle looking block in target list |
+| `resetScan` | unbound | Reset scan progress |
+| `rangeModeNext` | unbound | Cycle render-range mode |
+| `rangeLayerUp` | unbound | Move render-range layer/boundary up |
+| `rangeLayerDown` | unbound | Move render-range layer/boundary down |
+| `rangeSetHere` | unbound | Set render-range layer/range to current coordinate |
+
+Internal scan tuning constants (budgets, cache caps, etc.) live in `ConfigDefaults.java`.
+
+## Known limitations
+
+- **Only 1.21.11 and 26.4.1 have been tested in a real game instance**; other builds are compile-verified only. Please report any runtime/UI/render issue with logs.
+- **Large selection mode is experimental**; it trades immediate per-block validation during scanning for speed. Test on a copy/small area first.
+- **Iris shader packs** have not been exhaustively tested; the render path is the same as Litematica/MiniHUD but visual differences may exist.
+- **Area Analysis linkage** needs readable region files and a matching Litematica material-list entry; modded blocks without region data cannot be located this way.
+- **One selection at a time**: Litematica selection mode reads the current selection; multiple overlapping selections are not merged.
+- **26.3 / 26.4.1 cloud CI has no GL/Vulkan device**, so their GUI cannot be automatically smoke-tested there.
 
 ## Bug reports
 
@@ -129,7 +236,7 @@ Please report issues via GitHub Issues: <https://github.com/nobody08243/custom-b
 
 Please include:
 1. Minecraft version + the mod jar filename (e.g. `custom-block-highlight-2.5.9-mc1.21.11.jar`)
-2. Fabric Loader / Fabric API / MaLiLib / Litematica (optional) versions
+2. Fabric Loader / Fabric API / MaLiLib / Litematica (optional) / Mod Menu versions
 3. What happened, steps to reproduce, expected behaviour
 4. `logs/latest.log`, the crash report in `crash-reports/`, or screenshots
 
