@@ -11,7 +11,7 @@ Minecraft **1.20 – 26.4.1** 的 Fabric 客户端模组（15 个多版本构建
 作者：**nobody08243 & AI** · 许可：MIT · 仅客户端（client-only）
 
 > ## ⚠️ 免责声明
-> - 本模组**只是为了简化世吞（perimeter）的运维**：在大范围开挖/清理区域里找目标方块、核对数量、确认残留位置。它是客户端视觉辅助工具，不是自动挖矿/自动放置工具，也不是 PvP/作弊客户端。
+> - 本模组**只是为了简化世吞（world eater）的运维**：在大范围世吞清理区域里找目标方块、核对数量、确认残留位置。它是客户端视觉辅助工具，不是自动挖矿/自动放置工具，也不是 PvP/作弊客户端。
 > - 它**不会**自动挖掘、放置、移动方块或替你操作；只读取本地游戏/投影数据，并绘制高亮框和 HUD 文字。
 > - 使用风险由你自行承担；请自行遵守所在服务器/社区规则。作者与 Mojang、Microsoft、Fabric、MaLiLib、Litematica、Mod Menu 均无关联。
 
@@ -63,6 +63,17 @@ Minecraft **1.20 – 26.4.1** 的 Fabric 客户端模组（15 个多版本构建
 
 ---
 
+## 实时校验：逐 tick 检查已高亮方块
+
+> **一个小巧但很好用的设计：** 方块被高亮后，模组会持续检查**当前已高亮的位置**；方块被挖掉或替换后高亮框会自动消失，不需要重新扫描整个区域。
+
+- 每隔 `validateIntervalTicks` tick（默认 **10 tick = 0.5 秒**，可调 **1–100 tick**；设为 **1 tick** 就是严格的每 tick 校验），扫描器重新检查已高亮的位置，移除不再匹配的方块框。
+- 它只校验已高亮集合，不重扫整个选区；开销很小，但被挖掉/替换的方块几乎立刻消失，不会留下幽灵高亮。
+- **大选区优化模式**下，扫描队列还在处理时跳过校验；队列清空后自动按 `validateIntervalTicks` 开始校验，避免超大选区扫描被逐方块校验拖慢。
+- 「已记录」只有在玩家自己挖/放并且这次校验确认后才减 1。
+
+---
+
 ## 功能说明：用什么方法实现什么效果
 
 ### 1. 三种决定扫描范围的方式
@@ -84,7 +95,7 @@ Minecraft **1.20 – 26.4.1** 的 Fabric 客户端模组（15 个多版本构建
   - **扫描期间不校验**：队列还在处理时跳过周期校验；队列清空（状态「已完成」）后才按 `validateIntervalTicks` 周期校验。这是大选区扫描卡顿的主要来源，去掉后大范围扫描更顺滑。
   - **命中全量累计**：`found` 和「已记录」累计所有命中；`maxHits` 只限制发布/渲染显示条数，不会把 HUD 数量截断。
   - **局部发布**：只把玩家附近渲染半径内的命中交给渲染器；右上角面板直接显示持久队列里最近的未扫描区块位置。
-  - **适用场景**：世吞（perimeter）/超大型投影选区运维；如果需要在扫描过程中实时校验，请关闭该模式。
+  - **适用场景**：世吞（world eater）清理区/超大型投影选区运维；如果需要在扫描过程中实时校验，请关闭该模式。
 - **移除目标优化**：用准星热键移除已在列表的方块时，只清理该方块的命中和已记录（`removalOnly`），不重扫其它方块。
 - **切换维度/换世界重置**：扫描器跟踪当前 level 实例和维度；切维度、换世界、回标题都会自动清空旧进度，避免残留另一个世界的坐标。
 
@@ -248,6 +259,41 @@ Minecraft **1.20 – 26.4.1** 的 Fabric 客户端模组（15 个多版本构建
 ```
 
 需要 JDK 21+（Loom 1.19 的 Gradle 守护进程需要 JDK 25+）。移植到其它 MC 版本见 `PORTING.md`。
+
+---
+
+## 附录（不太重要，放最下面）
+
+### 测试环境
+
+只有下面两个版本在实际游戏实例中真实测试过；其它构建仅验证编译通过。
+
+| Minecraft | 实机测试 | Fabric Loader | Fabric API | MaLiLib | Litematica | Java |
+|---|---|---|---|---|---|---|
+| 1.21.11 | ✅ 是 | 0.20.1 | 0.141.7+1.21.11 | 0.27.20 | 0.26.16 | 21 |
+| 26.4.1 | ✅ 是 | 0.20.1 | 0.170.0+26.4.1 | 0.31.1 | 0.30.2 | 25 |
+
+### 更新记录 / Changelog
+
+- [v2.5.9 全版本合集（15 个 jar）](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9)
+- 分版本发布页：[1.20–1.21.3](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.20-1.21.3) · [1.21.4](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.4) · [1.21.5](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.5) · [1.21.8](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.8) · [1.21.10](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.10) · [1.21.11](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.11) · [26.1.2](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.1.2) · [26.2–26.3](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.2-26.3) · [26.4.1](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.4.1)
+- **2.5.9 主要更新**：大选区优化模式（持久区块队列、扫描中不校验、命中全量计数、局部发布）；逐 tick/按间隔校验已高亮方块；独立高亮设置与渲染范围界面；X/Y/Z 渲染范围过滤；校验间隔 1–100 tick；20 色循环预设；准星方块热键切换添加/移除；切换维度/世界重置；全版本玩家操作 Mixin。
+
+### 截图 / GIF
+
+> 截图区先留在这里，建议放：高亮效果 + 右下角 HUD、右上角未扫描区块面板、高亮设置界面、渲染范围界面。（游戏内截图/GIF 需要实机截取，放到 `docs/screenshots/` 后替换这里。）
+
+### 常见问题 / FAQ
+
+- **没有高亮 / 没反应** — 检查 `enabled`（默认 `F9`）是否打开、对应 Minecraft 版本的 jar 是否放进 `mods/`、Fabric API 与 MaLiLib 是否安装。第一次安装默认关闭。
+- **没有“配置”按钮** — Mod Menu 是可选的；默认按 `F10` 也能打开配置界面。
+- **版本不对 / 启动崩溃** — 按下载表选择对应构建；1.20.x 需要 Java 17+，1.21.x 需要 Java 21+，26.x 需要 Java 25+。
+- **F9 / F10 和其它模组冲突** — 在 MaLiLib 配置界面里重新绑定 `enabled` / `openGui`。
+- **为什么玩家周围模式没有「已记录」和未扫描区块面板？** — 这两项只在投影选区模式显示，是刻意设计。
+- **为什么大选区模式扫描中不校验？** — 为了扫描流畅；队列扫完后会自动按 `validateIntervalTicks` 开始校验。
+- **Iris 光影显示异常** — 渲染路径与投影/MiniHUD 相同，但没有逐一测试所有光影包；请附截图和 `logs/latest.log` 反馈。
+- **日志在哪？** — `.minecraft/logs/latest.log`；崩溃报告在 `.minecraft/crash-reports/`。
+- **怎么反馈 bug？** — 到 <https://github.com/nobody08243/custom-block-highlight/issues> 提交，并按上方「问题反馈」附上信息。
 
 ## License
 

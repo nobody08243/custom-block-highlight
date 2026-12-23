@@ -11,7 +11,7 @@ Minecraft **1.20 – 26.4.1** Fabric client-side mod (15 multi-version builds): 
 Author: **nobody08243 & AI** · License: MIT · Client-only
 
 > ## ⚠️ Disclaimer
-> - This mod was made **solely to simplify perimeter (世吞) maintenance and operation** — finding, counting, and checking target blocks in large perimeter excavations. It is a client-side visual aid, not an automation tool and not a PvP/cheat client.
+> - This mod was made **solely to simplify world-eater (世吞) perimeter maintenance and operation** — finding, counting, and checking target blocks in large world-eater clearing areas. It is a client-side visual aid, not an automation tool and not a PvP/cheat client.
 > - It does **not** mine, place, move, or automate anything; it only reads local game/Litematica data and draws overlay boxes/HUD text.
 > - Use it at your own risk. You are responsible for following the rules of any server or community you play on. The author is not affiliated with Mojang, Microsoft, Fabric, MaLiLib, Litematica, or Mod Menu.
 
@@ -63,6 +63,17 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 
 ---
 
+## Live validation: per-tick re-check of highlighted blocks
+
+> **A small but very useful design:** after blocks are highlighted, the mod keeps checking the **currently highlighted positions** and removes boxes whose block has been broken or replaced — you do not need to rescan the whole area.
+
+- Every `validateIntervalTicks` ticks (default **10 ticks = 0.5 s**, range **1–100 ticks**; set it to **1 tick** if you want a strict every-tick check), the scanner re-checks the highlighted positions and drops boxes that no longer match.
+- It only validates the highlighted set, not the whole selection; this keeps the update lightweight while making broken/replaced blocks disappear almost immediately.
+- In **Large selection mode**, validation is skipped while the scan queue is still being processed and starts automatically once the queue is empty, so huge scans are not slowed down by per-block checks.
+- “Recorded” counts only decrease when the player's own dig/place action is confirmed by this validation.
+
+---
+
 ## What it does and how it works
 
 ### 1. Three ways to decide what to scan
@@ -81,10 +92,10 @@ All 15 builds are attached to the [v2.5.9 all-versions release](https://github.c
 - **Large selection mode** (config `largeSelectionMode`, default **off**, only affects Litematica selection mode, experimental):
   - **Persistent chunk queue**: builds a pending set of chunk keys for the selection once (`largePending`) instead of rebuilding a player-centered window every 8 blocks. Chunks that are not loaded stay in the queue and are processed when you get close and they load.
   - **Per-chunk hit lists**: matches are stored per chunk (`largeChunkHits`), so rendering/publishing can pick only nearby hits instead of iterating/sorting the whole `found` list every tick.
-  - **No validation during the scan**: while the queue is still being processed, periodic validation is skipped; once the queue is empty (status "done"), validation runs every `validateIntervalTicks`. This removes the main source of stutter on huge perimeters.
+  - **No validation during the scan**: while the queue is still being processed, periodic validation is skipped; once the queue is empty (status "done"), validation runs every `validateIntervalTicks`. This removes the main source of stutter on huge world-eater perimeters.
   - **Full hit counting**: `found` and "recorded" count all matches; `maxHits` only limits how many entries are published/rendered, so the HUD count is not silently capped by the display limit.
   - **Nearby publishing**: only hits within a small render radius around the player are published to the renderer; the top-right panel shows the nearest unscanned chunk coordinates from the persistent queue.
-  - **Best for**: perimeter / world-eater (世吞) operations with very large Litematica selections. Turn it off if you need immediate validation while scanning.
+  - **Best for**: world-eater (世吞) perimeter clearing operations with very large Litematica selections. Turn it off if you need immediate validation while scanning.
 - **Target removal optimization**: removing a target block with the looking-block hotkey clears only that block's hits/recorded entries (`removalOnly`) instead of rescanning the whole selection.
 - **World/dimension change reset**: the scanner tracks the level instance and dimension; switching dimension, changing world, or returning to the title clears old progress automatically so stale coordinates from another world never linger.
 
@@ -248,6 +259,41 @@ Please include:
 ```
 
 Requires JDK 21+ (the Loom 1.19 Gradle daemon needs JDK 25+). See `PORTING.md` for porting to other MC versions.
+
+---
+
+## Appendix
+
+### Tested environments
+
+Only these two versions have been tested in a real game instance; all other builds are compile-verified only.
+
+| Minecraft | Real-game tested | Fabric Loader | Fabric API | MaLiLib | Litematica | Java |
+|---|---|---|---|---|---|---|
+| 1.21.11 | ✅ yes | 0.20.1 | 0.141.7+1.21.11 | 0.27.20 | 0.26.16 | 21 |
+| 26.4.1 | ✅ yes | 0.20.1 | 0.170.0+26.4.1 | 0.31.1 | 0.30.2 | 25 |
+
+### Changelog / release history
+
+- [v2.5.9 — all versions (15 jars)](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9)
+- Version-specific releases: [1.20–1.21.3](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.20-1.21.3) · [1.21.4](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.4) · [1.21.5](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.5) · [1.21.8](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.8) · [1.21.10](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.10) · [1.21.11](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc1.21.11) · [26.1.2](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.1.2) · [26.2–26.3](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.2-26.3) · [26.4.1](https://github.com/nobody08243/custom-block-highlight/releases/tag/v2.5.9-mc26.4.1)
+- **2.5.9 highlights**: Large selection mode (persistent chunk queue, no validation during scan, full hit counting, nearby publishing); per-tick/interval validation of highlighted blocks; separate Highlight settings and Render range screens; X/Y/Z render range filter; validation interval 1–100 ticks; 20-color cycling presets; toggle looking-block hotkey; dimension/world change reset; player-edit Mixin on all versions.
+
+### Screenshots / GIF
+
+> Screenshots will be added here. Suggested shots: highlighted blocks + bottom-right HUD, top-right unscanned-chunk panel, Highlight settings screen, Render range screen. (Game screenshots/GIF need to be captured in-game; place them in `docs/screenshots/`.)
+
+### FAQ
+
+- **No highlight / nothing happens** — Check that the mod is enabled (`enabled` / `F9`), the correct jar for your Minecraft version is in `mods/`, and Fabric API + MaLiLib are installed. First install is off by default.
+- **Config button missing** — Mod Menu is optional; press `F10` by default to open the config screen.
+- **Wrong version / crash at startup** — Use the exact build for your Minecraft version from the download table; 1.20.x needs Java 17+, 1.21.x needs Java 21+, 26.x needs Java 25+.
+- **F9 / F10 conflict with another mod** — Rebind `enabled` / `openGui` in the MaLiLib config screen.
+- **Why is there no “recorded” line or unscanned panel in Around-player mode?** — They are intentionally shown only in Litematica selection mode.
+- **Why does validation not run while Large selection mode is scanning?** — Large selection mode skips validation during scanning to avoid stutter; validation starts automatically after the queue finishes (every `validateIntervalTicks`).
+- **Iris / shader issue** — Rendering uses the same MaLiLib world-last path as Litematica/MiniHUD, but shader packs are not exhaustively tested; report with screenshots + `logs/latest.log`.
+- **Where is the log?** — `.minecraft/logs/latest.log`; crash reports are in `.minecraft/crash-reports/`.
+- **How to report a bug?** — Open an Issue here: <https://github.com/nobody08243/custom-block-highlight/issues> and include the information listed under Bug reports above.
 
 ## License
 
